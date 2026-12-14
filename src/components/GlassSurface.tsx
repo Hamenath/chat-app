@@ -16,7 +16,7 @@ interface GlassSurfaceProps {
 export function GlassSurface({
   children,
   glassEnabled = true,
-  intensity = 38,
+  intensity = 48,
   style,
 }: GlassSurfaceProps) {
   if (!glassEnabled) {
@@ -38,9 +38,10 @@ export function GlassSurface({
 const styles = StyleSheet.create({
   glassContainer: {
     overflow: "hidden",
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
+    backgroundColor: "rgba(255, 255, 255, 0.055)",
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.14)",
+    borderColor: "rgba(255, 255, 255, 0.20)",
+    borderTopColor: "rgba(255, 255, 255, 0.34)",
   },
   solidFallback: {
     overflow: "hidden",
