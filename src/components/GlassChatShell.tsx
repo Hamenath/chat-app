@@ -1,7 +1,19 @@
-"use client";
-
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import gsap from "gsap";
+import React, { useMemo, useState } from "react";
+import {
+  FlatList,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { MaterialIcons } from "@expo/vector-icons";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ChatItem,
   FilterKey,
@@ -9,15 +21,15 @@ import {
   INITIAL_CALLS,
   INITIAL_CHATS,
   NavTab,
-} from "@/data/chats";
-import { FloatingNav } from "@/components/FloatingNav";
-import { ChatThreadSheet } from "@/components/ChatThreadSheet";
-import { ActiveCallOverlay, ActiveCallTarget } from "@/components/ActiveCallOverlay";
-import { NewChatSheet } from "@/components/NewChatSheet";
+} from "../data/chats";
+import { GlassSurface } from "./GlassSurface";
+import { FloatingNav } from "./FloatingNav";
+import { ChatThreadSheet } from "./ChatThreadSheet";
+import { NewChatSheet } from "./NewChatSheet";
+import { ActiveCallOverlay, ActiveCallTarget } from "./ActiveCallOverlay";
 
 export function GlassChatShell() {
-  const shellRef = useRef<HTMLDivElement>(null);
-  const tabContentRef = useRef<HTMLDivElement>(null);
+  const insets = useSafeAreaInsets();
 
   const [chats, setChats] = useState<ChatItem[]>(INITIAL_CHATS);
   const [calls] = useState(INITIAL_CALLS);
@@ -55,84 +67,6 @@ export function GlassChatShell() {
     [chats, selectedChatId]
   );
 
-  // Initial GSAP Entrance Choreography
-  useEffect(() => {
-    if (!shellRef.current) return;
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-
-      tl.fromTo(
-        ".hero-portrait",
-        { scale: 1.54, opacity: 0.6 },
-        { scale: 1.45, opacity: 1, duration: 0.9, ease: "power2.out" }
-      )
-        .fromTo(
-          ".hero-text",
-          { y: 18, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.55, stagger: 0.08 },
-          "-=0.65"
-        )
-        .fromTo(
-          ".search-pill",
-          { y: 14, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.45 },
-          "-=0.4"
-        )
-        .fromTo(
-          ".filter-pill-item",
-          { y: 12, opacity: 0, scale: 0.94 },
-          { y: 0, opacity: 1, scale: 1, duration: 0.38, stagger: 0.045 },
-          "-=0.35"
-        )
-        .fromTo(
-          ".chat-row-item",
-          { y: 18, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.42, stagger: 0.055 },
-          "-=0.28"
-        )
-        .fromTo(
-          ".nav-item",
-          { y: 22, opacity: 0, scale: 0.9 },
-          {
-            y: 0,
-            opacity: 1,
-            scale: 1,
-            duration: 0.45,
-            stagger: 0.045,
-            ease: "back.out(1.4)",
-          },
-          "-=0.35"
-        );
-    }, shellRef);
-
-    return () => ctx.revert();
-  }, []);
-
-  // GSAP Tab Switch Transition
-  useEffect(() => {
-    if (!tabContentRef.current) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        tabContentRef.current,
-        { y: 12, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.25, ease: "power2.out" }
-      );
-    }, tabContentRef);
-    return () => ctx.revert();
-  }, [activeTab]);
-
-  // GSAP Filter Re-Stagger
-  const handleFilterChange = (filter: FilterKey) => {
-    setActiveFilter(filter);
-    requestAnimationFrame(() => {
-      gsap.fromTo(
-        ".chat-row-item",
-        { y: 10, opacity: 0.4 },
-        { y: 0, opacity: 1, duration: 0.25, stagger: 0.035, ease: "power2.out" }
-      );
-    });
-  };
-
   const handleOpenChat = (chatId: string) => {
     setChats((prev) =>
       prev.map((c) => (c.id === chatId ? { ...c, unreadCount: 0 } : c))
@@ -167,492 +101,758 @@ export function GlassChatShell() {
     );
   };
 
-  const handleClearAllChats = () => {
-    setChats([]);
-  };
-
   const missedCallsCount = calls.filter((c) => c.missed).length;
+  const bottomSpacer = Math.max(insets.bottom, 16) + 92;
+
+  const renderChatsHeader = () => (
+    <View>
+      {/* Full-Bleed Hero Portrait */}
+      <View style={styles.heroBackdrop} pointerEvents="none">
+        <Image
+          source={{ uri: HERO_PORTRAIT_URL }}
+          style={styles.heroImage}
+          resizeMode="cover"
+        />
+        <LinearGradient
+          colors={["transparent", "rgba(18,18,18,0.82)", "#121212"]}
+          locations={[0, 0.55, 0.92]}
+          style={styles.heroScrim}
+        />
+      </View>
+
+      {/* Top Floating Buttons + Title */}
+      <View style={[styles.heroContent, { paddingTop: insets.top + 14 }]}>
+        <View style={styles.topBar}>
+          <Pressable
+            onPress={() => setActiveTab("settings")}
+            accessibilityLabel="More options"
+          >
+            <GlassSurface glassEnabled={glassEnabled} style={styles.topCircle}>
+              <MaterialIcons name="more-horiz" size={22} color="#F5F5F5" />
+            </GlassSurface>
+          </Pressable>
+
+          <View style={styles.topBarRight}>
+            <Pressable accessibilityLabel="Open camera">
+              <GlassSurface
+                glassEnabled={glassEnabled}
+                style={styles.topCircle}
+              >
+                <MaterialIcons name="photo-camera" size={21} color="#F5F5F5" />
+              </GlassSurface>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setNewChatOpen(true)}
+              accessibilityLabel="New chat"
+              style={styles.topWhiteCircle}
+            >
+              <MaterialIcons name="add" size={24} color="#0A0A0A" />
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.titleBlock}>
+          <Text style={styles.displayTitle}>Chats</Text>
+          <Text style={styles.subtitle}>
+            {totalUnread > 0 && firstUnreadChat
+              ? `${totalUnread} unread from ${firstUnreadChat.name}`
+              : "All caught up"}
+          </Text>
+        </View>
+      </View>
+
+      {/* Search Bar & Filter Pills */}
+      <View style={styles.controlsBlock}>
+        <GlassSurface glassEnabled={glassEnabled} style={styles.searchBar}>
+          <MaterialIcons name="search" size={22} color="#D4D4D4" />
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Ask Meta AI or Search"
+            placeholderTextColor="rgba(245, 245, 245, 0.72)"
+            style={styles.searchInput}
+          />
+        </GlassSurface>
+
+        <View style={styles.filtersRow}>
+          {(
+            [
+              { key: "all", label: "All" },
+              { key: "unread", label: "Unread", count: totalUnread },
+              { key: "favorites", label: "Favorites" },
+              { key: "groups", label: "Groups" },
+            ] as const
+          ).map((pill) => {
+            const active = activeFilter === pill.key;
+            return (
+              <Pressable
+                key={pill.key}
+                onPress={() => setActiveFilter(pill.key)}
+              >
+                {active ? (
+                  <View style={styles.filterPillActive}>
+                    <Text style={styles.filterTextActive}>{pill.label}</Text>
+                    {"count" in pill && pill.count > 0 && (
+                      <Text style={styles.filterCountActive}>{pill.count}</Text>
+                    )}
+                  </View>
+                ) : (
+                  <GlassSurface
+                    glassEnabled={glassEnabled}
+                    style={styles.filterPill}
+                  >
+                    <Text style={styles.filterText}>{pill.label}</Text>
+                    {"count" in pill && pill.count > 0 && (
+                      <Text style={styles.filterCount}>{pill.count}</Text>
+                    )}
+                  </GlassSurface>
+                )}
+              </Pressable>
+            );
+          })}
+
+          <Pressable accessibilityLabel="Add filter">
+            <GlassSurface
+              glassEnabled={glassEnabled}
+              style={styles.filterAddBtn}
+            >
+              <MaterialIcons name="add" size={20} color="#F5F5F5" />
+            </GlassSurface>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
 
   return (
-    <div
-      ref={shellRef}
-      data-glass={glassEnabled ? "on" : "off"}
-      className="relative w-full max-w-[480px] min-h-dvh mx-auto bg-background flex flex-col overflow-x-hidden"
-    >
-      {/* Scrollable Viewport Area */}
-      <div className="flex-1 overflow-y-auto no-scrollbar pb-[calc(env(safe-area-inset-bottom)+104px)] relative">
-        {activeTab === "chats" && (
-          <div className="relative min-h-full">
-            {/* Full-Bleed Hero Portrait Background (bleeds right up to top edge behind status bar & search bar) */}
-            <div className="pointer-events-none absolute top-0 inset-x-0 h-107.5 overflow-hidden bg-neutral-300 z-0">
-              <img
-                src={HERO_PORTRAIT_URL}
-                alt="Editorial portrait header"
-                className="hero-portrait absolute inset-0 w-full h-full object-cover object-top scale-[1.45] origin-[50%_14%]"
-              />
-              {/* Seamless Multi-Stop Dark Gradient Scrim Fading into #121212 Behind Search Bar */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-60 bg-linear-to-t from-background from-15% via-background/80 via-55% to-transparent"
-              />
-            </div>
-
-            {/* Top Hero Header Content */}
-            <header className="relative z-10 h-72 w-full flex flex-col justify-between pt-[calc(env(safe-area-inset-top)+16px)]">
-              {/* Floating Top Bar Icons (48px circles) */}
-              <div className="px-4 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("settings")}
-                  aria-label="More options"
-                  className="liquid-glass w-12 h-12 rounded-full text-on-surface inline-flex items-center justify-center transition-transform active:scale-95 hover:bg-white/15"
-                >
-                  <span className="material-symbols-outlined text-[22px]">
-                    more_horiz
-                  </span>
-                </button>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    aria-label="Open camera"
-                    className="liquid-glass w-12 h-12 rounded-full text-on-surface inline-flex items-center justify-center transition-transform active:scale-95 hover:bg-white/15"
-                  >
-                    <span className="material-symbols-outlined text-[21px]">
-                      photo_camera
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setNewChatOpen(true)}
-                    aria-label="New chat"
-                    className="w-12 h-12 rounded-full bg-white-pill text-on-white-pill inline-flex items-center justify-center shadow-lg transition-transform active:scale-95 hover:opacity-90"
-                  >
-                    <span className="material-symbols-outlined text-[24px]">
-                      add
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Overlaid Lower-Left Title & Subtitle */}
-              <div className="px-4 pb-3 mt-auto">
-                <h1 className="hero-text font-display text-[42px] leading-11.5 tracking-[-0.5px] font-extralight text-on-surface">
-                  Chats
-                </h1>
-                <p className="hero-text font-title text-[18px] leading-6 font-normal text-neutral-200 mt-1">
-                  {totalUnread > 0 && firstUnreadChat
-                    ? `${totalUnread} unread from ${firstUnreadChat.name}`
-                    : "All caught up"}
-                </p>
-              </div>
-            </header>
-
-              {/* Main Content */}
-              <main
-                ref={tabContentRef}
-                className="relative z-10 px-3 flex flex-col gap-3"
+    <View style={styles.root}>
+      {activeTab === "chats" && (
+        <FlatList
+          data={filteredChats}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={renderChatsHeader}
+          contentContainerStyle={{ paddingBottom: bottomSpacer }}
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <GlassSurface
+                glassEnabled={glassEnabled}
+                style={styles.emptyIcon}
               >
-                {/* Full-Width Liquid Glass Pill Search Bar */}
-                <form
-                  role="search"
-                  onSubmit={(e) => e.preventDefault()}
-                  className="search-pill liquid-glass h-13 w-full rounded-full px-4 flex items-center gap-2 focus-within:border-primary/60 transition-colors"
-                >
-                  <span
-                    className="material-symbols-outlined text-[22px] text-neutral-300 shrink-0"
-                    aria-hidden="true"
+                <MaterialIcons name="search" size={28} color="#A3A3A3" />
+              </GlassSurface>
+              <Text style={styles.emptyTitle}>No chats found</Text>
+              <Text style={styles.emptySub}>
+                Try a different name or filter.
+              </Text>
+            </View>
+          }
+          renderItem={({ item, index }) => {
+            const isUnread = item.unreadCount > 0;
+            const rowInner = (
+              <View style={styles.chatRowInner}>
+                <Image
+                  source={{ uri: item.avatar }}
+                  style={styles.chatAvatar}
+                />
+                <View style={styles.chatBody}>
+                  <Text style={styles.chatName} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.chatPreview,
+                      isUnread && styles.chatPreviewUnread,
+                    ]}
+                    numberOfLines={1}
                   >
-                    search
-                  </span>
-                  <input
-                    id="chat-search-input"
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    aria-label="Ask Meta AI or Search"
-                    placeholder="Ask Meta AI or Search"
-                    className="w-full bg-transparent border-none p-0 font-body text-[16px] text-on-surface placeholder:opacity-75 focus:ring-0 focus:outline-none"
-                  />
-                </form>
+                    {item.preview}
+                  </Text>
+                </View>
 
-                {/* Horizontal Filter Pills Row */}
-                <div
-                  className="flex items-center justify-between gap-1.5"
-                  role="group"
-                  aria-label="Chat filters"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={activeFilter === "all"}
-                    onClick={() => handleFilterChange("all")}
-                    className={`filter-pill-item h-10 px-3.5 rounded-full font-label text-[14px] inline-flex items-center justify-center shrink-0 transition-all active:scale-95 ${
-                      activeFilter === "all"
-                        ? "bg-primary text-on-primary font-medium"
-                        : "liquid-glass text-on-surface font-normal hover:bg-white/15"
-                    }`}
-                  >
-                    <span>All</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    aria-pressed={activeFilter === "unread"}
-                    onClick={() => handleFilterChange("unread")}
-                    className={`filter-pill-item h-10 px-3.5 rounded-full font-label text-[14px] inline-flex items-center gap-1 shrink-0 transition-all active:scale-95 ${
-                      activeFilter === "unread"
-                        ? "bg-primary text-on-primary font-medium"
-                        : "liquid-glass text-on-surface font-normal hover:bg-white/15"
-                    }`}
-                  >
-                    <span>Unread</span>
-                    {totalUnread > 0 && (
-                      <span
-                        className={`font-medium tabular-nums ${
-                          activeFilter === "unread"
-                            ? "text-on-primary"
-                            : "text-primary"
-                        }`}
-                      >
-                        {totalUnread}
-                      </span>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    aria-pressed={activeFilter === "favorites"}
-                    onClick={() => handleFilterChange("favorites")}
-                    className={`filter-pill-item h-10 px-3.5 rounded-full font-label text-[14px] inline-flex items-center justify-center shrink-0 transition-all active:scale-95 ${
-                      activeFilter === "favorites"
-                        ? "bg-primary text-on-primary font-medium"
-                        : "liquid-glass text-on-surface font-normal hover:bg-white/15"
-                    }`}
-                  >
-                    <span>Favorites</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    aria-pressed={activeFilter === "groups"}
-                    onClick={() => handleFilterChange("groups")}
-                    className={`filter-pill-item h-10 px-3.5 rounded-full font-label text-[14px] inline-flex items-center justify-center shrink-0 transition-all active:scale-95 ${
-                      activeFilter === "groups"
-                        ? "bg-primary text-on-primary font-medium"
-                        : "liquid-glass text-on-surface font-normal hover:bg-white/15"
-                    }`}
-                  >
-                    <span>Groups</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    aria-label="Add filter"
-                    className="filter-pill-item liquid-glass w-10 h-10 rounded-full text-on-surface inline-flex items-center justify-center shrink-0 transition-transform active:scale-95 hover:bg-white/15"
-                  >
-                    <span
-                      className="material-symbols-outlined text-[20px]"
-                      aria-hidden="true"
-                    >
-                      add
-                    </span>
-                  </button>
-                </div>
-
-                {/* Chat List */}
-                {filteredChats.length > 0 ? (
-                  <section
-                    className="flex flex-col gap-1.5"
-                    aria-label="Conversations"
-                  >
-                    {filteredChats.map((chat) => {
-                      const isUnread = chat.unreadCount > 0;
-                      return (
-                        <div
-                          key={chat.id}
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => handleOpenChat(chat.id)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              handleOpenChat(chat.id);
-                            }
-                          }}
-                          className={`chat-row-item rounded-row min-h-19 px-3 py-2.5 flex items-center gap-3 transition-all active:scale-[0.99] cursor-pointer ${
-                            isUnread
-                              ? "liquid-glass hover:bg-white/15"
-                              : "hover:bg-white/5"
-                          }`}
-                        >
-                          <img
-                            src={chat.avatar}
-                            alt={chat.name}
-                            className="w-13 h-13 rounded-full object-cover shrink-0"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <h3 className="font-title text-[17px] leading-5.5 tracking-[-0.1px] font-medium text-on-surface truncate">
-                              {chat.name}
-                            </h3>
-                            <p
-                              className={`font-body text-[14.5px] leading-5 truncate mt-1 ${
-                                isUnread
-                                  ? "text-on-surface/90"
-                                  : "text-neutral-300"
-                              }`}
-                            >
-                              {chat.preview}
-                            </p>
-                          </div>
-
-                          {isUnread ? (
-                            <div className="flex flex-col items-end gap-1 shrink-0">
-                              <span className="font-label text-[12px] leading-4 text-primary tabular-nums">
-                                {chat.time}
-                              </span>
-                              <span className="w-5 h-5 rounded-full bg-primary text-on-primary font-label text-[12px] font-medium flex items-center justify-center tabular-nums">
-                                {chat.unreadCount}
-                              </span>
-                            </div>
-                          ) : (
-                            <div className="flex flex-col items-end shrink-0 self-start pt-1">
-                              <span className="font-label text-[12px] leading-4 text-on-surface-muted tabular-nums">
-                                {chat.time}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </section>
+                {isUnread ? (
+                  <View style={styles.chatMetaUnread}>
+                    <Text style={styles.chatTimeUnread}>{item.time}</Text>
+                    <View style={styles.unreadBadge}>
+                      <Text style={styles.unreadBadgeText}>
+                        {item.unreadCount}
+                      </Text>
+                    </View>
+                  </View>
                 ) : (
-                  <div className="py-12 flex flex-col items-center justify-center gap-3 text-center">
-                    <div className="liquid-glass w-16 h-16 rounded-full flex items-center justify-center text-on-surface-muted">
-                      <span className="material-symbols-outlined text-[28px]">
-                        search
-                      </span>
-                    </div>
-                    <p className="font-title text-[17px] font-medium text-on-surface">
-                      No chats found
-                    </p>
-                    <p className="font-body text-[15px] text-on-surface-muted">
-                      Try a different name or filter.
-                    </p>
-                  </div>
+                  <View style={styles.chatMeta}>
+                    <Text style={styles.chatTime}>{item.time}</Text>
+                  </View>
                 )}
-              </main>
-            </div>
-          )}
+              </View>
+            );
 
-          {/* Secondary Tabs (Calls / Communities / Settings / Profile) */}
-          {activeTab !== "chats" && (
-            <div
-              ref={tabContentRef}
-              className="flex flex-col min-h-full pt-[calc(env(safe-area-inset-top)+16px)]"
-            >
-              {activeTab === "calls" && (
-                <div className="px-4 pt-2 flex flex-col gap-4">
-                  <h1 className="font-display text-[42px] leading-11.5 font-extralight text-on-surface">
-                    Calls
-                  </h1>
-                  <p className="text-[12px] font-semibold tracking-[1px] uppercase text-on-surface-muted">
-                    Recent
-                  </p>
-                  <div className="flex flex-col gap-2">
-                    {calls.map((call) => (
-                      <div
-                        key={call.id}
-                        className="liquid-glass rounded-row px-3.5 py-3 flex items-center gap-3"
-                      >
-                        <img
-                          src={call.avatar}
-                          alt={call.name}
-                          className="w-12 h-12 rounded-full object-cover shrink-0"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <h3
-                            className={`text-[16px] font-medium truncate ${
-                              call.missed
-                                ? "text-danger"
-                                : "text-on-surface"
-                            }`}
-                          >
-                            {call.name}
-                          </h3>
-                          <p className="text-[13px] text-on-surface-muted flex items-center gap-1 mt-0.5">
-                            <span className="material-symbols-outlined text-[15px]">
-                              {call.missed
-                                ? "call_missed"
-                                : call.direction === "outgoing"
-                                  ? "call_made"
-                                  : "call_received"}
-                            </span>
-                            <span>
-                              {call.missed ? "Missed" : call.direction}{" "}
-                              {call.type} · {call.time}
-                            </span>
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActiveCall({
-                              name: call.name,
-                              avatar: call.avatar,
-                              type: call.type,
-                            })
-                          }
-                          aria-label={`Call ${call.name}`}
-                          className="liquid-glass w-10 h-10 rounded-full flex items-center justify-center text-primary hover:bg-white/15 transition-transform active:scale-90 shrink-0"
-                        >
-                          <span className="material-symbols-outlined text-[20px]">
-                            {call.type === "video" ? "videocam" : "call"}
-                          </span>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {activeTab === "communities" && (
-                <div className="px-4 pt-2 flex flex-col gap-4">
-                  <h1 className="font-display text-[42px] leading-11.5 font-extralight text-on-surface">
-                    Groups
-                  </h1>
-                  <div className="flex flex-col gap-2.5">
-                    {chats
-                      .filter((c) => c.isGroup)
-                      .map((group) => (
-                        <button
-                          key={group.id}
-                          type="button"
-                          onClick={() => handleOpenChat(group.id)}
-                          className="liquid-glass rounded-card p-4 flex items-center gap-3 text-left hover:bg-white/15 transition-all active:scale-[0.99]"
-                        >
-                          <img
-                            src={group.avatar}
-                            alt={group.name}
-                            className="w-13 h-13 rounded-full object-cover shrink-0"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <h3 className="text-[17px] font-medium text-on-surface truncate">
-                              {group.name}
-                            </h3>
-                            <p className="text-[14px] text-on-surface-muted truncate mt-0.5">
-                              {group.preview}
-                            </p>
-                          </div>
-                          <span className="material-symbols-outlined text-on-surface-muted text-[20px]">
-                            chevron_right
-                          </span>
-                        </button>
-                      ))}
-                  </div>
-                </div>
-              )}
-
-              {activeTab === "settings" && (
-                <div className="px-4 pt-2 flex flex-col gap-4">
-                  <h1 className="font-display text-[42px] leading-11.5 font-extralight text-on-surface">
-                    Settings
-                  </h1>
-                  <div className="liquid-glass rounded-card p-4 flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-[16px] font-medium text-on-surface">
-                        Glass blur effect
-                      </p>
-                      <p className="text-[13px] text-on-surface-muted">
-                        Liquid refraction &amp; frosted backdrop
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={glassEnabled}
-                      onClick={() => setGlassEnabled((v) => !v)}
-                      className={`w-12 h-7 rounded-full p-1 transition-colors ${
-                        glassEnabled ? "bg-primary" : "bg-white/20"
-                      }`}
+            return (
+              <Animated.View
+                entering={FadeInDown.delay(index * 45).duration(260)}
+                style={styles.chatRowOuter}
+              >
+                <Pressable onPress={() => handleOpenChat(item.id)}>
+                  {isUnread ? (
+                    <GlassSurface
+                      glassEnabled={glassEnabled}
+                      style={styles.chatRowGlass}
                     >
-                      <span
-                        className={`block w-5 h-5 rounded-full bg-white transition-transform ${
-                          glassEnabled ? "translate-x-5" : "translate-x-0"
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  <p className="text-[12px] font-semibold tracking-[1px] uppercase text-on-surface-muted mt-2">
-                    Account
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleClearAllChats}
-                    className="liquid-glass rounded-row px-4 py-3.5 text-left text-danger font-medium text-[15px] hover:bg-white/10 transition-colors"
-                  >
-                    Clear all chats
-                  </button>
-                </div>
-              )}
-
-              {activeTab === "profile" && (
-                <div className="px-4 pt-6 flex flex-col items-center gap-4 text-center">
-                  <img
-                    src={HERO_PORTRAIT_URL}
-                    alt="Profile"
-                    className="w-30 h-30 rounded-full object-cover object-top ring-2 ring-white/20"
-                  />
-                  <div>
-                    <h1 className="font-display text-[28px] font-light text-on-surface">
-                      Elena Vance
-                    </h1>
-                    <p className="text-[14px] text-primary mt-0.5">
-                      Available · Liquid Glass Edition
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Floating 5-Item Bottom Navigation */}
-        <FloatingNav
-          activeTab={activeTab}
-          onSelectTab={setActiveTab}
-          missedCallsCount={missedCallsCount}
-        />
-
-        {/* Slide-in Conversation Thread */}
-        <ChatThreadSheet
-          chat={selectedChat}
-          onClose={() => setSelectedChatId(null)}
-          onSendMessage={handleSendMessage}
-          onStartCall={(type) => {
-            if (!selectedChat) return;
-            setActiveCall({
-              name: selectedChat.name,
-              avatar: selectedChat.avatar,
-              type,
-            });
+                      {rowInner}
+                    </GlassSurface>
+                  ) : (
+                    <View style={styles.chatRowPlain}>{rowInner}</View>
+                  )}
+                </Pressable>
+              </Animated.View>
+            );
           }}
         />
+      )}
 
-        {/* New Chat Bottom Sheet */}
-        <NewChatSheet
-          open={newChatOpen}
-          chats={chats}
-          onClose={() => setNewChatOpen(false)}
-          onSelectChat={handleOpenChat}
-        />
+      {activeTab !== "chats" && (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingTop: insets.top + 20,
+            paddingHorizontal: 16,
+            paddingBottom: bottomSpacer,
+            gap: 16,
+          }}
+        >
+          {activeTab === "calls" && (
+            <>
+              <Text style={styles.displayTitle}>Calls</Text>
+              <Text style={styles.sectionLabel}>RECENT</Text>
+              {calls.map((call) => (
+                <GlassSurface
+                  key={call.id}
+                  glassEnabled={glassEnabled}
+                  style={styles.callCard}
+                >
+                  <Image
+                    source={{ uri: call.avatar }}
+                    style={styles.callAvatar}
+                  />
+                  <View style={styles.chatBody}>
+                    <Text
+                      style={[
+                        styles.callName,
+                        call.missed && styles.callNameMissed,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {call.name}
+                    </Text>
+                    <View style={styles.callMetaRow}>
+                      <MaterialIcons
+                        name={
+                          call.missed
+                            ? "call-missed"
+                            : call.direction === "outgoing"
+                              ? "call-made"
+                              : "call-received"
+                        }
+                        size={15}
+                        color="#A3A3A3"
+                      />
+                      <Text style={styles.callMetaText}>
+                        {call.missed ? "Missed" : call.direction} {call.type} ·{" "}
+                        {call.time}
+                      </Text>
+                    </View>
+                  </View>
 
-        {/* Active Call Screen */}
-        <ActiveCallOverlay
-          call={activeCall}
-          onEndCall={() => setActiveCall(null)}
-        />
-    </div>
+                  <Pressable
+                    onPress={() =>
+                      setActiveCall({
+                        name: call.name,
+                        avatar: call.avatar,
+                        type: call.type,
+                      })
+                    }
+                    accessibilityLabel={`Call ${call.name}`}
+                  >
+                    <GlassSurface
+                      glassEnabled={glassEnabled}
+                      style={styles.callActionBtn}
+                    >
+                      <MaterialIcons
+                        name={call.type === "video" ? "videocam" : "call"}
+                        size={20}
+                        color="#00D26A"
+                      />
+                    </GlassSurface>
+                  </Pressable>
+                </GlassSurface>
+              ))}
+            </>
+          )}
+
+          {activeTab === "communities" && (
+            <>
+              <Text style={styles.displayTitle}>Groups</Text>
+              {chats
+                .filter((c) => c.isGroup)
+                .map((group) => (
+                  <Pressable
+                    key={group.id}
+                    onPress={() => handleOpenChat(group.id)}
+                  >
+                    <GlassSurface
+                      glassEnabled={glassEnabled}
+                      style={styles.groupCard}
+                    >
+                      <Image
+                        source={{ uri: group.avatar }}
+                        style={styles.chatAvatar}
+                      />
+                      <View style={styles.chatBody}>
+                        <Text style={styles.chatName} numberOfLines={1}>
+                          {group.name}
+                        </Text>
+                        <Text style={styles.chatPreview} numberOfLines={1}>
+                          {group.preview}
+                        </Text>
+                      </View>
+                      <MaterialIcons
+                        name="chevron-right"
+                        size={22}
+                        color="#A3A3A3"
+                      />
+                    </GlassSurface>
+                  </Pressable>
+                ))}
+            </>
+          )}
+
+          {activeTab === "settings" && (
+            <>
+              <Text style={styles.displayTitle}>Settings</Text>
+              <GlassSurface
+                glassEnabled={glassEnabled}
+                style={styles.settingCard}
+              >
+                <View style={styles.chatBody}>
+                  <Text style={styles.settingTitle}>Glass blur effect</Text>
+                  <Text style={styles.settingSub}>
+                    Liquid refraction & frosted backdrop
+                  </Text>
+                </View>
+                <Switch
+                  value={glassEnabled}
+                  onValueChange={setGlassEnabled}
+                  trackColor={{ false: "rgba(255,255,255,0.2)", true: "#00D26A" }}
+                  thumbColor="#FFFFFF"
+                />
+              </GlassSurface>
+
+              <Text style={styles.sectionLabel}>ACCOUNT</Text>
+              <Pressable onPress={() => setChats([])}>
+                <GlassSurface
+                  glassEnabled={glassEnabled}
+                  style={styles.dangerCard}
+                >
+                  <Text style={styles.dangerText}>Clear all chats</Text>
+                </GlassSurface>
+              </Pressable>
+            </>
+          )}
+
+          {activeTab === "profile" && (
+            <View style={styles.profileWrap}>
+              <Image
+                source={{ uri: HERO_PORTRAIT_URL }}
+                style={styles.profileAvatar}
+              />
+              <Text style={styles.profileName}>Elena Vance</Text>
+              <Text style={styles.profileStatus}>
+                Available · Liquid Glass Edition
+              </Text>
+            </View>
+          )}
+        </ScrollView>
+      )}
+
+      <FloatingNav
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        missedCallsCount={missedCallsCount}
+        glassEnabled={glassEnabled}
+      />
+
+      <ChatThreadSheet
+        chat={selectedChat}
+        onClose={() => setSelectedChatId(null)}
+        onSendMessage={handleSendMessage}
+        onStartCall={(type) => {
+          if (!selectedChat) return;
+          setActiveCall({
+            name: selectedChat.name,
+            avatar: selectedChat.avatar,
+            type,
+          });
+        }}
+        glassEnabled={glassEnabled}
+      />
+
+      <NewChatSheet
+        open={newChatOpen}
+        chats={chats}
+        onClose={() => setNewChatOpen(false)}
+        onSelectChat={handleOpenChat}
+        glassEnabled={glassEnabled}
+      />
+
+      <ActiveCallOverlay
+        call={activeCall}
+        onEndCall={() => setActiveCall(null)}
+        glassEnabled={glassEnabled}
+      />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: "#121212",
+  },
+  heroBackdrop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 410,
+    backgroundColor: "#262626",
+  },
+  heroImage: {
+    width: "100%",
+    height: "100%",
+  },
+  heroScrim: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 240,
+  },
+  heroContent: {
+    height: 280,
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+  },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  topBarRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  topCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 9999,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  topWhiteCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 9999,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  titleBlock: {
+    paddingBottom: 12,
+  },
+  displayTitle: {
+    color: "#F5F5F5",
+    fontSize: 42,
+    lineHeight: 46,
+    letterSpacing: -0.5,
+    fontWeight: "200",
+  },
+  subtitle: {
+    color: "#E5E5E5",
+    fontSize: 18,
+    lineHeight: 24,
+    marginTop: 4,
+  },
+  controlsBlock: {
+    paddingHorizontal: 12,
+    gap: 12,
+    marginBottom: 8,
+  },
+  searchBar: {
+    height: 52,
+    borderRadius: 9999,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    color: "#F5F5F5",
+    fontSize: 16,
+    paddingVertical: 0,
+  },
+  filtersRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+  },
+  filterPillActive: {
+    height: 40,
+    paddingHorizontal: 14,
+    borderRadius: 9999,
+    backgroundColor: "#00D26A",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  filterTextActive: {
+    color: "#0A0A0A",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  filterCountActive: {
+    color: "#0A0A0A",
+    fontSize: 14,
+    fontWeight: "600",
+    fontVariant: ["tabular-nums"],
+  },
+  filterPill: {
+    height: 40,
+    paddingHorizontal: 14,
+    borderRadius: 9999,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  filterText: {
+    color: "#F5F5F5",
+    fontSize: 14,
+    fontWeight: "400",
+  },
+  filterCount: {
+    color: "#00D26A",
+    fontSize: 14,
+    fontWeight: "500",
+    fontVariant: ["tabular-nums"],
+  },
+  filterAddBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 9999,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chatRowOuter: {
+    paddingHorizontal: 12,
+    marginBottom: 6,
+  },
+  chatRowGlass: {
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    minHeight: 74,
+    justifyContent: "center",
+  },
+  chatRowPlain: {
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    minHeight: 74,
+    justifyContent: "center",
+  },
+  chatRowInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  chatAvatar: {
+    width: 52,
+    height: 52,
+    borderRadius: 9999,
+  },
+  chatBody: {
+    flex: 1,
+    minWidth: 0,
+  },
+  chatName: {
+    color: "#F5F5F5",
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: "500",
+  },
+  chatPreview: {
+    color: "#D4D4D4",
+    fontSize: 14.5,
+    lineHeight: 20,
+    marginTop: 3,
+  },
+  chatPreviewUnread: {
+    color: "rgba(245, 245, 245, 0.92)",
+  },
+  chatMetaUnread: {
+    alignItems: "flex-end",
+    gap: 4,
+  },
+  chatTimeUnread: {
+    color: "#00D26A",
+    fontSize: 12,
+    fontVariant: ["tabular-nums"],
+  },
+  unreadBadge: {
+    width: 20,
+    height: 20,
+    borderRadius: 9999,
+    backgroundColor: "#00D26A",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  unreadBadgeText: {
+    color: "#0A0A0A",
+    fontSize: 12,
+    fontWeight: "600",
+    fontVariant: ["tabular-nums"],
+  },
+  chatMeta: {
+    alignSelf: "flex-start",
+    paddingTop: 4,
+  },
+  chatTime: {
+    color: "#A3A3A3",
+    fontSize: 12,
+    fontVariant: ["tabular-nums"],
+  },
+  emptyState: {
+    paddingVertical: 48,
+    alignItems: "center",
+    gap: 10,
+  },
+  emptyIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 9999,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyTitle: {
+    color: "#F5F5F5",
+    fontSize: 17,
+    fontWeight: "500",
+  },
+  emptySub: {
+    color: "#A3A3A3",
+    fontSize: 15,
+  },
+  sectionLabel: {
+    color: "#A3A3A3",
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 1,
+  },
+  callCard: {
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  callAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 9999,
+  },
+  callName: {
+    color: "#F5F5F5",
+    fontSize: 16,
+    fontWeight: "500",
+  },
+  callNameMissed: {
+    color: "#FF4D5E",
+  },
+  callMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 2,
+  },
+  callMetaText: {
+    color: "#A3A3A3",
+    fontSize: 13,
+  },
+  callActionBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 9999,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  groupCard: {
+    borderRadius: 24,
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  settingCard: {
+    borderRadius: 24,
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  settingTitle: {
+    color: "#F5F5F5",
+    fontSize: 16,
+    fontWeight: "500",
+  },
+  settingSub: {
+    color: "#A3A3A3",
+    fontSize: 13,
+    marginTop: 2,
+  },
+  dangerCard: {
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  dangerText: {
+    color: "#FF4D5E",
+    fontSize: 15,
+    fontWeight: "500",
+  },
+  profileWrap: {
+    paddingTop: 24,
+    alignItems: "center",
+    gap: 12,
+  },
+  profileAvatar: {
+    width: 120,
+    height: 120,
+    borderRadius: 9999,
+    borderWidth: 2,
+    borderColor: "rgba(255,255,255,0.2)",
+  },
+  profileName: {
+    color: "#F5F5F5",
+    fontSize: 28,
+    fontWeight: "300",
+  },
+  profileStatus: {
+    color: "#00D26A",
+    fontSize: 14,
+  },
+});

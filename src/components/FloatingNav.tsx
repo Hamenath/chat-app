@@ -1,151 +1,240 @@
-"use client";
-
 import React from "react";
-import { NavTab } from "@/data/chats";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { MaterialIcons } from "@expo/vector-icons";
+import Animated, { FadeInUp } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { NavTab } from "../data/chats";
+import { GlassSurface } from "./GlassSurface";
 
 interface FloatingNavProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   missedCallsCount: number;
+  glassEnabled: boolean;
 }
 
 export function FloatingNav({
   activeTab,
   onSelectTab,
   missedCallsCount,
+  glassEnabled,
 }: FloatingNavProps) {
+  const insets = useSafeAreaInsets();
   const isChatsActive = activeTab === "chats";
 
   return (
-    <div className="pointer-events-none fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30">
-      {/* Smooth Dark Gradient Fade into Bottom Navigation */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 inset-x-0 h-32 bg-linear-to-t from-background/95 via-background/70 to-transparent"
+    <View style={styles.wrapper} pointerEvents="box-none">
+      {/* Soft Dark Gradient Fade Behind Floating Navigation */}
+      <LinearGradient
+        colors={["transparent", "rgba(18,18,18,0.72)", "rgba(18,18,18,0.96)"]}
+        style={styles.bottomGradient}
+        pointerEvents="none"
       />
 
-      {/* 5 Separate Floating Bottom Navigation Elements */}
-      <nav
-        aria-label="Main navigation"
-        className="nav-dock relative px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+16px)] flex items-center justify-between gap-2 pointer-events-none"
+      <Animated.View
+        entering={FadeInUp.duration(360).springify()}
+        style={[
+          styles.navRow,
+          { paddingBottom: Math.max(insets.bottom, 16) },
+        ]}
+        pointerEvents="box-none"
       >
         {/* 1st: Calls */}
-        <button
-          type="button"
-          onClick={() => onSelectTab("calls")}
-          aria-label={`Calls, ${missedCallsCount} missed`}
-          aria-current={activeTab === "calls" ? "page" : undefined}
-          className={`nav-item pointer-events-auto relative h-13 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 ${
-            activeTab === "calls"
-              ? "px-5 bg-white-pill text-on-white-pill font-bold shadow-lg gap-2"
-              : "w-13 liquid-glass-float text-on-surface hover:bg-white/15"
-          }`}
+        <Pressable
+          onPress={() => onSelectTab("calls")}
+          accessibilityLabel={`Calls, ${missedCallsCount} missed`}
+          style={({ pressed }) => [
+            styles.navItemWrap,
+            pressed && styles.pressed,
+          ]}
         >
-          <span
-            className="material-symbols-outlined text-[24px]"
-            style={{ fontVariationSettings: "'FILL' 0, 'wght' 280" }}
-          >
-            call
-          </span>
-          {activeTab === "calls" && <span className="text-[14px]">Calls</span>}
+          {activeTab === "calls" ? (
+            <View style={styles.activePill}>
+              <MaterialIcons name="call" size={22} color="#0A0A0A" />
+              <Text style={styles.activePillText}>Calls</Text>
+            </View>
+          ) : (
+            <GlassSurface glassEnabled={glassEnabled} style={styles.circleBtn}>
+              <MaterialIcons name="call" size={24} color="#F5F5F5" />
+            </GlassSurface>
+          )}
           {missedCallsCount > 0 && activeTab !== "calls" && (
-            <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-on-primary font-label text-[12px] font-semibold flex items-center justify-center tabular-nums shadow-md">
-              {missedCallsCount}
-            </span>
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{missedCallsCount}</Text>
+            </View>
           )}
-        </button>
+        </Pressable>
 
-        {/* 2nd: Communities */}
-        <button
-          type="button"
-          onClick={() => onSelectTab("communities")}
-          aria-label="Communities"
-          aria-current={activeTab === "communities" ? "page" : undefined}
-          className={`nav-item pointer-events-auto h-13 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 ${
-            activeTab === "communities"
-              ? "px-4 bg-white-pill text-on-white-pill font-bold shadow-lg gap-1.5"
-              : "w-13 liquid-glass-float text-on-surface hover:bg-white/15"
-          }`}
+        {/* 2nd: Groups / Communities */}
+        <Pressable
+          onPress={() => onSelectTab("communities")}
+          accessibilityLabel="Groups"
+          style={({ pressed }) => [
+            styles.navItemWrap,
+            pressed && styles.pressed,
+          ]}
         >
-          <span
-            className="material-symbols-outlined text-[24px]"
-            style={{ fontVariationSettings: "'FILL' 0, 'wght' 280" }}
-          >
-            groups
-          </span>
-          {activeTab === "communities" && (
-            <span className="text-[13px]">Groups</span>
+          {activeTab === "communities" ? (
+            <View style={styles.activePill}>
+              <MaterialIcons name="groups" size={22} color="#0A0A0A" />
+              <Text style={styles.activePillText}>Groups</Text>
+            </View>
+          ) : (
+            <GlassSurface glassEnabled={glassEnabled} style={styles.circleBtn}>
+              <MaterialIcons name="groups" size={24} color="#F5F5F5" />
+            </GlassSurface>
           )}
-        </button>
+        </Pressable>
 
-        {/* 3rd (Center): Wide Solid White Pill Button for Chats */}
-        <button
-          type="button"
-          onClick={() => onSelectTab("chats")}
-          aria-label="Chats"
-          aria-current={isChatsActive ? "page" : undefined}
-          className={`nav-item pointer-events-auto h-13 rounded-full inline-flex items-center justify-center transition-all duration-200 active:scale-95 ${
-            isChatsActive
-              ? "px-7 bg-white-pill text-on-white-pill font-label text-[14px] font-bold gap-2 shadow-lg"
-              : "w-13 liquid-glass-float text-on-surface hover:bg-white/15"
-          }`}
+        {/* 3rd (Center): Wide White Chats Pill */}
+        <Pressable
+          onPress={() => onSelectTab("chats")}
+          accessibilityLabel="Chats"
+          style={({ pressed }) => [
+            styles.navItemWrap,
+            pressed && styles.pressed,
+          ]}
         >
-          <span
-            className="material-symbols-outlined text-[20px]"
-            style={{ fontVariationSettings: "'FILL' 0, 'wght' 400" }}
-            aria-hidden="true"
-          >
-            sms
-          </span>
-          {isChatsActive && <span>Chats</span>}
-        </button>
+          {isChatsActive ? (
+            <View style={styles.chatsActivePill}>
+              <MaterialIcons name="sms" size={20} color="#0A0A0A" />
+              <Text style={styles.chatsActiveText}>Chats</Text>
+            </View>
+          ) : (
+            <GlassSurface glassEnabled={glassEnabled} style={styles.circleBtn}>
+              <MaterialIcons name="sms" size={22} color="#F5F5F5" />
+            </GlassSurface>
+          )}
+        </Pressable>
 
         {/* 4th: Settings */}
-        <button
-          type="button"
-          onClick={() => onSelectTab("settings")}
-          aria-label="Settings"
-          aria-current={activeTab === "settings" ? "page" : undefined}
-          className={`nav-item pointer-events-auto h-13 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 ${
-            activeTab === "settings"
-              ? "px-4 bg-white-pill text-on-white-pill font-bold shadow-lg gap-1.5"
-              : "w-13 liquid-glass-float text-on-surface hover:bg-white/15"
-          }`}
+        <Pressable
+          onPress={() => onSelectTab("settings")}
+          accessibilityLabel="Settings"
+          style={({ pressed }) => [
+            styles.navItemWrap,
+            pressed && styles.pressed,
+          ]}
         >
-          <span
-            className="material-symbols-outlined text-[24px]"
-            style={{ fontVariationSettings: "'FILL' 0, 'wght' 280" }}
-          >
-            settings
-          </span>
-          {activeTab === "settings" && (
-            <span className="text-[13px]">Settings</span>
+          {activeTab === "settings" ? (
+            <View style={styles.activePill}>
+              <MaterialIcons name="settings" size={22} color="#0A0A0A" />
+              <Text style={styles.activePillText}>Settings</Text>
+            </View>
+          ) : (
+            <GlassSurface glassEnabled={glassEnabled} style={styles.circleBtn}>
+              <MaterialIcons name="settings" size={24} color="#F5F5F5" />
+            </GlassSurface>
           )}
-        </button>
+        </Pressable>
 
         {/* 5th: Profile */}
-        <button
-          type="button"
-          onClick={() => onSelectTab("profile")}
-          aria-label="Profile"
-          aria-current={activeTab === "profile" ? "page" : undefined}
-          className={`nav-item pointer-events-auto h-13 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 ${
-            activeTab === "profile"
-              ? "px-4 bg-white-pill text-on-white-pill font-bold shadow-lg gap-1.5"
-              : "w-13 liquid-glass-float text-on-surface hover:bg-white/15"
-          }`}
+        <Pressable
+          onPress={() => onSelectTab("profile")}
+          accessibilityLabel="Profile"
+          style={({ pressed }) => [
+            styles.navItemWrap,
+            pressed && styles.pressed,
+          ]}
         >
-          <span
-            className="material-symbols-outlined text-[24px]"
-            style={{ fontVariationSettings: "'FILL' 0, 'wght' 280" }}
-          >
-            person
-          </span>
-          {activeTab === "profile" && (
-            <span className="text-[13px]">Profile</span>
+          {activeTab === "profile" ? (
+            <View style={styles.activePill}>
+              <MaterialIcons name="person" size={22} color="#0A0A0A" />
+              <Text style={styles.activePillText}>Profile</Text>
+            </View>
+          ) : (
+            <GlassSurface glassEnabled={glassEnabled} style={styles.circleBtn}>
+              <MaterialIcons name="person" size={24} color="#F5F5F5" />
+            </GlassSurface>
           )}
-        </button>
-      </nav>
-    </div>
+        </Pressable>
+      </Animated.View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  wrapper: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 30,
+  },
+  bottomGradient: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 128,
+  },
+  navRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    gap: 8,
+  },
+  navItemWrap: {
+    position: "relative",
+  },
+  pressed: {
+    transform: [{ scale: 0.94 }],
+  },
+  circleBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 9999,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  activePill: {
+    height: 52,
+    paddingHorizontal: 16,
+    borderRadius: 9999,
+    backgroundColor: "#FFFFFF",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  activePillText: {
+    color: "#0A0A0A",
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  chatsActivePill: {
+    height: 52,
+    paddingHorizontal: 26,
+    borderRadius: 9999,
+    backgroundColor: "#FFFFFF",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  chatsActiveText: {
+    color: "#0A0A0A",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  badge: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    width: 20,
+    height: 20,
+    borderRadius: 9999,
+    backgroundColor: "#00D26A",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeText: {
+    color: "#0A0A0A",
+    fontSize: 12,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+  },
+});

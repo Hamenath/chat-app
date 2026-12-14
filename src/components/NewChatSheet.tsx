@@ -1,14 +1,29 @@
-"use client";
-
-import React, { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ChatItem } from "@/data/chats";
+import React from "react";
+import {
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { MaterialIcons } from "@expo/vector-icons";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  SlideInDown,
+  SlideOutDown,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ChatItem } from "../data/chats";
+import { GlassSurface } from "./GlassSurface";
 
 interface NewChatSheetProps {
   open: boolean;
   chats: ChatItem[];
   onClose: () => void;
   onSelectChat: (chatId: string) => void;
+  glassEnabled: boolean;
 }
 
 export function NewChatSheet({
@@ -16,90 +31,152 @@ export function NewChatSheet({
   chats,
   onClose,
   onSelectChat,
+  glassEnabled,
 }: NewChatSheetProps) {
-  const sheetRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open || !sheetRef.current) return;
-    gsap.fromTo(
-      sheetRef.current,
-      { y: "100%", opacity: 0.9 },
-      { y: "0%", opacity: 1, duration: 0.28, ease: "power3.out" }
-    );
-  }, [open]);
+  const insets = useSafeAreaInsets();
 
   if (!open) return null;
 
-  const handleClose = () => {
-    if (!sheetRef.current) {
-      onClose();
-      return;
-    }
-    gsap.to(sheetRef.current, {
-      y: "100%",
-      opacity: 0.85,
-      duration: 0.22,
-      ease: "power2.in",
-      onComplete: onClose,
-    });
-  };
-
   return (
-    <div
-      className="fixed inset-0 z-50 mx-auto w-full max-w-[480px] flex flex-col justify-end bg-black/55 backdrop-blur-xs"
-      onClick={handleClose}
+    <Animated.View
+      entering={FadeIn.duration(180)}
+      exiting={FadeOut.duration(160)}
+      style={styles.backdrop}
     >
-      <div
-        ref={sheetRef}
-        role="dialog"
-        aria-label="New chat"
-        onClick={(e) => e.stopPropagation()}
-        className="liquid-glass-float rounded-t-[28px] bg-background/95 px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+24px)] max-h-[75dvh] flex flex-col gap-3"
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+      <Animated.View
+        entering={SlideInDown.duration(260)}
+        exiting={SlideOutDown.duration(220)}
+        style={styles.sheetWrap}
       >
-        <div className="w-10 h-1 rounded-full bg-white/25 self-center mb-1" />
-
-        <div className="flex items-center justify-between">
-          <h2 className="font-title text-[20px] font-semibold text-on-surface">
-            New Chat
-          </h2>
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Close new chat sheet"
-            className="liquid-glass w-9 h-9 rounded-full flex items-center justify-center text-on-surface"
-          >
-            <span className="material-symbols-outlined text-[20px]">close</span>
-          </button>
-        </div>
-
-        <div className="flex flex-col gap-1.5 overflow-y-auto no-scrollbar">
-          {chats.map((chat) => (
-            <button
-              key={chat.id}
-              type="button"
-              onClick={() => {
-                onSelectChat(chat.id);
-                onClose();
-              }}
-              className="rounded-row px-3 py-2.5 flex items-center gap-3 hover:bg-white/10 transition-colors text-left"
+        <GlassSurface
+          glassEnabled={glassEnabled}
+          intensity={55}
+          style={[
+            styles.sheet,
+            { paddingBottom: Math.max(insets.bottom, 20) + 8 },
+          ]}
+        >
+          <View style={styles.grabber} />
+          <View style={styles.header}>
+            <Text style={styles.title}>New Chat</Text>
+            <Pressable
+              onPress={onClose}
+              accessibilityLabel="Close new chat sheet"
+              style={styles.closeBtn}
             >
-              <img
-                src={chat.avatar}
-                alt={chat.name}
-                className="w-11 h-11 rounded-full object-cover shrink-0"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="font-title text-[16px] font-medium text-on-surface truncate">
-                  {chat.name}
-                </p>
-                <p className="text-[13px] text-on-surface-muted truncate">
-                  {chat.isGroup ? "Group conversation" : "Tap to message"}
-                </p>
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
+              <MaterialIcons name="close" size={20} color="#F5F5F5" />
+            </Pressable>
+          </View>
+
+          <FlatList
+            data={chats}
+            keyExtractor={(item) => item.id}
+            showsVerticalScrollIndicator={false}
+            renderItem={({ item }) => (
+              <Pressable
+                onPress={() => {
+                  onSelectChat(item.id);
+                  onClose();
+                }}
+                style={({ pressed }) => [
+                  styles.row,
+                  pressed && styles.rowPressed,
+                ]}
+              >
+                <Image source={{ uri: item.avatar }} style={styles.avatar} />
+                <View style={styles.rowText}>
+                  <Text style={styles.name} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+                  <Text style={styles.sub} numberOfLines={1}>
+                    {item.isGroup ? "Group conversation" : "Tap to message"}
+                  </Text>
+                </View>
+              </Pressable>
+            )}
+          />
+        </GlassSurface>
+      </Animated.View>
+    </Animated.View>
   );
 }
+
+const styles = StyleSheet.create({
+  backdrop: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 45,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    justifyContent: "flex-end",
+  },
+  sheetWrap: {
+    maxHeight: "75%",
+  },
+  sheet: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: "rgba(18,18,18,0.92)",
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
+  grabber: {
+    width: 40,
+    height: 4,
+    borderRadius: 9999,
+    backgroundColor: "rgba(255,255,255,0.28)",
+    alignSelf: "center",
+    marginBottom: 12,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  title: {
+    color: "#F5F5F5",
+    fontSize: 20,
+    fontWeight: "600",
+  },
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 9999,
+    backgroundColor: "rgba(255,255,255,0.10)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: 16,
+  },
+  rowPressed: {
+    backgroundColor: "rgba(255,255,255,0.08)",
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 9999,
+  },
+  rowText: {
+    flex: 1,
+  },
+  name: {
+    color: "#F5F5F5",
+    fontSize: 16,
+    fontWeight: "500",
+  },
+  sub: {
+    color: "#A3A3A3",
+    fontSize: 13,
+    marginTop: 2,
+  },
+});

@@ -1,0 +1,30 @@
+import React from "react";
+import { StyleSheet } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { GlassChatShell } from "./src/components/GlassChatShell";
+
+export default function App() {
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <SafeAreaProvider>
+        <SafeAreaView style={styles.safeArea} edges={[]}>
+          <StatusBar style="light" />
+          <GlassChatShell />
+        </SafeAreaView>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: "#121212",
+  },
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#121212",
+  },
+});

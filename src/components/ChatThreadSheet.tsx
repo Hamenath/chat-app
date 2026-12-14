@@ -1,14 +1,32 @@
-"use client";
-
-import React, { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ChatItem } from "@/data/chats";
+import React, { useRef, useState } from "react";
+import {
+  FlatList,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { MaterialIcons } from "@expo/vector-icons";
+import Animated, {
+  FadeInUp,
+  SlideInRight,
+  SlideOutRight,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ChatItem, MessageItem } from "../data/chats";
+import { GlassSurface } from "./GlassSurface";
 
 interface ChatThreadSheetProps {
   chat: ChatItem | null;
   onClose: () => void;
   onSendMessage: (chatId: string, text: string) => void;
   onStartCall: (type: "voice" | "video") => void;
+  glassEnabled: boolean;
 }
 
 export function ChatThreadSheet({
@@ -16,222 +34,367 @@ export function ChatThreadSheet({
   onClose,
   onSendMessage,
   onStartCall,
+  glassEnabled,
 }: ChatThreadSheetProps) {
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const insets = useSafeAreaInsets();
+  const listRef = useRef<FlatList<MessageItem>>(null);
   const [draft, setDraft] = useState("");
-  const prevCountRef = useRef(0);
-
-  useEffect(() => {
-    if (!chat || !sheetRef.current) return;
-    prevCountRef.current = chat.messages.length;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        sheetRef.current,
-        { x: "100%", opacity: 0.9 },
-        { x: "0%", opacity: 1, duration: 0.3, ease: "power3.out" }
-      );
-      gsap.fromTo(
-        ".thread-bubble",
-        { y: 14, opacity: 0, scale: 0.96 },
-        {
-          y: 0,
-          opacity: 1,
-          scale: 1,
-          duration: 0.28,
-          stagger: 0.04,
-          delay: 0.08,
-          ease: "power2.out",
-        }
-      );
-    }, sheetRef);
-
-    return () => ctx.revert();
-  }, [chat?.id]);
-
-  useEffect(() => {
-    if (!chat) return;
-    if (chat.messages.length > prevCountRef.current) {
-      const bubbles = sheetRef.current?.querySelectorAll(".thread-bubble");
-      const last = bubbles?.[bubbles.length - 1];
-      if (last) {
-        gsap.fromTo(
-          last,
-          { y: 12, scale: 0.88, opacity: 0 },
-          { y: 0, scale: 1, opacity: 1, duration: 0.26, ease: "back.out(1.5)" }
-        );
-      }
-      prevCountRef.current = chat.messages.length;
-    }
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chat, chat?.messages.length]);
 
   if (!chat) return null;
 
-  const handleClose = () => {
-    if (!sheetRef.current) {
-      onClose();
-      return;
-    }
-    gsap.to(sheetRef.current, {
-      x: "100%",
-      opacity: 0.85,
-      duration: 0.24,
-      ease: "power2.in",
-      onComplete: onClose,
-    });
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSend = () => {
     const trimmed = draft.trim();
     if (!trimmed) return;
     onSendMessage(chat.id, trimmed);
     setDraft("");
+    setTimeout(() => {
+      listRef.current?.scrollToEnd({ animated: true });
+    }, 60);
   };
 
   return (
-    <div
-      ref={sheetRef}
-      role="dialog"
-      aria-label={`Conversation with ${chat.name}`}
-      className="fixed inset-0 z-40 mx-auto w-full max-w-[480px] bg-background flex flex-col overflow-hidden"
+    <Animated.View
+      entering={SlideInRight.duration(280)}
+      exiting={SlideOutRight.duration(220)}
+      style={styles.overlay}
     >
-      {/* Subtle Ambient Blobs behind Conversation */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-16 w-64 h-64 rounded-full bg-primary/15 blur-[80px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-16 -left-20 w-72 h-72 rounded-full bg-primary-deep/20 blur-[90px]"
-      />
-
-      {/* Floating Glass Chat Header with Safe-Area Top */}
-      <header className="relative z-20 mx-3 mt-[calc(env(safe-area-inset-top)+12px)] px-3 py-2.5 rounded-card liquid-glass flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Back to chats"
-            className="w-10 h-10 rounded-full hover:bg-white/10 inline-flex items-center justify-center text-on-surface transition-transform active:scale-90 shrink-0"
-          >
-            <span className="material-symbols-outlined text-[22px]">
-              arrow_back
-            </span>
-          </button>
-
-          <div className="relative shrink-0">
-            <img
-              src={chat.avatar}
-              alt={chat.name}
-              className="w-10 h-10 rounded-full object-cover"
-            />
-            {chat.online && (
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-[#121212]" />
-            )}
-          </div>
-
-          <div className="min-w-0">
-            <h2 className="font-title text-[16px] font-semibold text-on-surface truncate">
-              {chat.name}
-            </h2>
-            <p className="text-[12px] text-primary/90 truncate">
-              {chat.online
-                ? "online"
-                : chat.isGroup
-                  ? "group conversation"
-                  : "last seen recently"}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => onStartCall("video")}
-            aria-label="Video call"
-            className="w-10 h-10 rounded-full hover:bg-white/10 inline-flex items-center justify-center text-on-surface transition-transform active:scale-90"
-          >
-            <span className="material-symbols-outlined text-[21px]">
-              videocam
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onStartCall("voice")}
-            aria-label="Voice call"
-            className="w-10 h-10 rounded-full hover:bg-white/10 inline-flex items-center justify-center text-on-surface transition-transform active:scale-90"
-          >
-            <span className="material-symbols-outlined text-[20px]">call</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Messages Area */}
-      <div className="relative z-10 flex-1 overflow-y-auto no-scrollbar px-4 py-4 flex flex-col gap-2.5">
-        <div className="self-center px-3 py-1 rounded-full liquid-glass text-[11px] font-semibold tracking-wider uppercase text-on-surface-muted mb-1">
-          Today
-        </div>
-
-        {chat.messages.map((msg) => {
-          const isMe = msg.sender === "me";
-          return (
-            <div
-              key={msg.id}
-              className={`thread-bubble max-w-[80%] px-3.5 py-2.5 flex flex-col gap-1 ${
-                isMe
-                  ? "self-end sent-bubble-gradient rounded-row rounded-br-md text-white"
-                  : "self-start liquid-glass-bubble rounded-row rounded-bl-md text-on-surface"
-              }`}
-            >
-              <p className="text-[15px] leading-5">{msg.text}</p>
-              <span
-                className={`text-[11px] tabular-nums self-end ${
-                  isMe ? "text-white/80" : "text-on-surface-muted"
-                }`}
-              >
-                {msg.time}
-              </span>
-            </div>
-          );
-        })}
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Liquid Glass Message Composer */}
-      <form
-        onSubmit={handleSubmit}
-        className="relative z-20 px-3 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-2 flex items-center gap-2"
+      <KeyboardAvoidingView
+        style={styles.flex1}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <div className="flex-1 h-12.5 rounded-full liquid-glass-float px-4 flex items-center gap-2 focus-within:border-primary/60">
-          <button
-            type="button"
-            aria-label="Add attachment"
-            className="text-on-surface-muted hover:text-on-surface transition-colors"
-          >
-            <span className="material-symbols-outlined text-[22px]">add</span>
-          </button>
-          <input
-            type="text"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="Message..."
-            className="w-full bg-transparent border-none p-0 text-[15px] text-on-surface placeholder:opacity-75 focus:outline-none"
-          />
-        </div>
+        {/* Ambient Glows */}
+        <View style={styles.topGlow} pointerEvents="none" />
+        <View style={styles.bottomGlow} pointerEvents="none" />
 
-        <button
-          type="submit"
-          aria-label="Send message"
-          className="w-12.5 h-12.5 rounded-full bg-primary text-on-primary inline-flex items-center justify-center shadow-lg transition-transform active:scale-90 hover:brightness-110 shrink-0"
+        {/* Floating Glass Header */}
+        <GlassSurface
+          glassEnabled={glassEnabled}
+          style={[styles.header, { marginTop: insets.top + 10 }]}
         >
-          <span className="material-symbols-outlined text-[22px]">
-            {draft.trim() ? "send" : "mic"}
-          </span>
-        </button>
-      </form>
-    </div>
+          <View style={styles.headerLeft}>
+            <Pressable
+              onPress={onClose}
+              accessibilityLabel="Back to chats"
+              style={styles.iconBtn}
+            >
+              <MaterialIcons name="arrow-back" size={22} color="#F5F5F5" />
+            </Pressable>
+
+            <View style={styles.avatarWrap}>
+              <Image source={{ uri: chat.avatar }} style={styles.avatar} />
+              {chat.online && <View style={styles.onlineDot} />}
+            </View>
+
+            <View style={styles.titleWrap}>
+              <Text style={styles.headerName} numberOfLines={1}>
+                {chat.name}
+              </Text>
+              <Text style={styles.headerSub} numberOfLines={1}>
+                {chat.online
+                  ? "online"
+                  : chat.isGroup
+                    ? "group conversation"
+                    : "last seen recently"}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.headerActions}>
+            <Pressable
+              onPress={() => onStartCall("video")}
+              accessibilityLabel="Video call"
+              style={styles.iconBtn}
+            >
+              <MaterialIcons name="videocam" size={22} color="#F5F5F5" />
+            </Pressable>
+            <Pressable
+              onPress={() => onStartCall("voice")}
+              accessibilityLabel="Voice call"
+              style={styles.iconBtn}
+            >
+              <MaterialIcons name="call" size={20} color="#F5F5F5" />
+            </Pressable>
+          </View>
+        </GlassSurface>
+
+        {/* Messages List */}
+        <FlatList
+          ref={listRef}
+          data={chat.messages}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.messagesList}
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <GlassSurface glassEnabled={glassEnabled} style={styles.datePill}>
+              <Text style={styles.datePillText}>TODAY</Text>
+            </GlassSurface>
+          }
+          renderItem={({ item }) => {
+            const isMe = item.sender === "me";
+            return (
+              <Animated.View
+                entering={FadeInUp.duration(220)}
+                style={[
+                  styles.bubbleRow,
+                  isMe ? styles.bubbleRowRight : styles.bubbleRowLeft,
+                ]}
+              >
+                {isMe ? (
+                  <LinearGradient
+                    colors={[
+                      "rgba(0, 210, 106, 0.72)",
+                      "rgba(18, 140, 126, 0.78)",
+                    ]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={[styles.bubbleBase, styles.sentBubble]}
+                  >
+                    <Text style={styles.sentText}>{item.text}</Text>
+                    <Text style={styles.sentTime}>{item.time}</Text>
+                  </LinearGradient>
+                ) : (
+                  <GlassSurface
+                    glassEnabled={glassEnabled}
+                    intensity={28}
+                    style={[styles.bubbleBase, styles.receivedBubble]}
+                  >
+                    <Text style={styles.receivedText}>{item.text}</Text>
+                    <Text style={styles.receivedTime}>{item.time}</Text>
+                  </GlassSurface>
+                )}
+              </Animated.View>
+            );
+          }}
+        />
+
+        {/* Composer */}
+        <View
+          style={[
+            styles.composerRow,
+            { paddingBottom: Math.max(insets.bottom, 16) },
+          ]}
+        >
+          <GlassSurface
+            glassEnabled={glassEnabled}
+            style={styles.composerInputWrap}
+          >
+            <MaterialIcons name="add" size={22} color="#A3A3A3" />
+            <TextInput
+              value={draft}
+              onChangeText={setDraft}
+              placeholder="Message..."
+              placeholderTextColor="rgba(245, 245, 245, 0.65)"
+              style={styles.composerInput}
+              returnKeyType="send"
+              onSubmitEditing={handleSend}
+            />
+          </GlassSurface>
+
+          <Pressable
+            onPress={handleSend}
+            accessibilityLabel="Send message"
+            style={({ pressed }) => [
+              styles.sendBtn,
+              pressed && styles.sendBtnPressed,
+            ]}
+          >
+            <MaterialIcons
+              name={draft.trim() ? "send" : "mic"}
+              size={22}
+              color="#0A0A0A"
+            />
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </Animated.View>
   );
 }
+
+const styles = StyleSheet.create({
+  overlay: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 40,
+    backgroundColor: "#121212",
+  },
+  flex1: {
+    flex: 1,
+  },
+  topGlow: {
+    position: "absolute",
+    top: -90,
+    right: -60,
+    width: 240,
+    height: 240,
+    borderRadius: 9999,
+    backgroundColor: "rgba(0, 210, 106, 0.14)",
+  },
+  bottomGlow: {
+    position: "absolute",
+    bottom: 60,
+    left: -80,
+    width: 260,
+    height: 260,
+    borderRadius: 9999,
+    backgroundColor: "rgba(18, 140, 126, 0.16)",
+  },
+  header: {
+    marginHorizontal: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderRadius: 24,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  headerLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    flex: 1,
+  },
+  iconBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 9999,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarWrap: {
+    position: "relative",
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 9999,
+  },
+  onlineDot: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    width: 10,
+    height: 10,
+    borderRadius: 9999,
+    backgroundColor: "#00D26A",
+    borderWidth: 2,
+    borderColor: "#121212",
+  },
+  titleWrap: {
+    flex: 1,
+  },
+  headerName: {
+    color: "#F5F5F5",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  headerSub: {
+    color: "#00D26A",
+    fontSize: 12,
+    marginTop: 1,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+  },
+  messagesList: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 10,
+  },
+  datePill: {
+    alignSelf: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 9999,
+    marginBottom: 6,
+  },
+  datePillText: {
+    color: "#A3A3A3",
+    fontSize: 11,
+    fontWeight: "600",
+    letterSpacing: 1,
+  },
+  bubbleRow: {
+    maxWidth: "80%",
+  },
+  bubbleRowLeft: {
+    alignSelf: "flex-start",
+  },
+  bubbleRowRight: {
+    alignSelf: "flex-end",
+  },
+  bubbleBase: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 20,
+    gap: 4,
+  },
+  sentBubble: {
+    borderBottomRightRadius: 6,
+    borderWidth: 1,
+    borderColor: "rgba(0, 210, 106, 0.35)",
+  },
+  receivedBubble: {
+    borderBottomLeftRadius: 6,
+  },
+  sentText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  sentTime: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 11,
+    alignSelf: "flex-end",
+    fontVariant: ["tabular-nums"],
+  },
+  receivedText: {
+    color: "#F5F5F5",
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  receivedTime: {
+    color: "#A3A3A3",
+    fontSize: 11,
+    alignSelf: "flex-end",
+    fontVariant: ["tabular-nums"],
+  },
+  composerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    gap: 8,
+  },
+  composerInputWrap: {
+    flex: 1,
+    height: 50,
+    borderRadius: 9999,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  composerInput: {
+    flex: 1,
+    color: "#F5F5F5",
+    fontSize: 15,
+    paddingVertical: 0,
+  },
+  sendBtn: {
+    width: 50,
+    height: 50,
+    borderRadius: 9999,
+    backgroundColor: "#00D26A",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sendBtnPressed: {
+    transform: [{ scale: 0.92 }],
+  },
+});
