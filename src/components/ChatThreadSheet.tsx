@@ -16,7 +16,6 @@ import { MaterialIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, {
-  Easing,
   FadeIn,
   FadeInUp,
   SlideInRight,
@@ -116,12 +115,12 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   useEffect(() => {
     if (draft.trim().length === 0) {
       borderProgress.value = withRepeat(
-        withTiming(360, { duration: 2400, easing: Easing.linear }),
+        withTiming(1, { duration: 3600 }),
         -1,
         false
       );
     } else {
-      borderProgress.value = withTiming(0, { duration: 200 });
+      borderProgress.value = withTiming(0, { duration: 250 });
     }
   }, [draft, borderProgress]);
 
@@ -129,9 +128,9 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
     transform: [{ scale: sendScale.value }],
   }));
 
-  const orbitalSpinStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${borderProgress.value}deg` }],
-    opacity: draft.trim().length === 0 ? 1 : 0,
+  const runningBeamStyle = useAnimatedStyle(() => ({
+    opacity: draft.trim().length === 0 ? 1 : 0.2,
+    transform: [{ rotate: `${borderProgress.value * 360}deg` }],
   }));
 
   if (!chat) return null;
@@ -749,19 +748,18 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
             <View style={styles.composerBorderWrap}>
               <Animated.View
                 pointerEvents="none"
-                style={[styles.orbitalBeam, orbitalSpinStyle]}
+                style={[styles.runningBeamWrap, runningBeamStyle]}
               >
                 <LinearGradient
                   colors={[
-                    "#00D26A",
-                    "#38BDF8",
                     "transparent",
-                    "transparent",
+                    "rgba(0, 210, 106, 0.95)",
+                    "rgba(56, 189, 248, 0.95)",
                     "transparent",
                   ]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={StyleSheet.absoluteFill}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
+                  style={styles.runningBeamGradient}
                 />
               </Animated.View>
               <GlassSurface
@@ -799,7 +797,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                 placeholderTextColor="rgba(245, 245, 245, 0.65)"
                 style={styles.composerInput}
               />
-              </GlassSurface>
+            </GlassSurface>
             </View>
           </View>
 
@@ -1214,22 +1212,29 @@ const styles = StyleSheet.create({
   },
   composerBorderWrap: {
     borderRadius: 26,
-    padding: 2,
+    padding: 1.5,
     overflow: "hidden",
-    backgroundColor: "rgba(255,255,255,0.08)",
+    backgroundColor: "rgba(255,255,255,0.12)",
   },
-  orbitalBeam: {
+  runningBeamWrap: {
     position: "absolute",
     top: -120,
+    left: -40,
+    right: -40,
     bottom: -120,
-    left: -60,
-    right: -60,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  runningBeamGradient: {
+    width: "100%",
+    height: 44,
   },
   composerInputWrap: {
     minHeight: 50,
     maxHeight: 110,
-    borderRadius: 25,
+    borderRadius: 24.5,
     borderWidth: 0,
+    backgroundColor: "#14181D",
     paddingHorizontal: 14,
     paddingVertical: 10,
     flexDirection: "row",
