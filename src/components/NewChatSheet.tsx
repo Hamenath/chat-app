@@ -1,10 +1,12 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import {
   FlatList,
   Image,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -34,6 +36,15 @@ export function NewChatSheet({
   glassEnabled,
 }: NewChatSheetProps) {
   const insets = useSafeAreaInsets();
+  const [query, setQuery] = useState("");
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = q
+      ? chats.filter((c) => c.name.toLowerCase().includes(q))
+      : chats;
+    return [...list].sort((a, b) => a.name.localeCompare(b.name));
+  }, [chats, query]);
 
   if (!open) return null;
 
@@ -69,8 +80,60 @@ export function NewChatSheet({
             </Pressable>
           </View>
 
+          <GlassSurface glassEnabled={glassEnabled} style={styles.searchPill}>
+            <MaterialIcons name="search" size={18} color="#A3A3A3" />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search name or @username..."
+              placeholderTextColor="#A3A3A3"
+              style={styles.searchInput}
+            />
+          </GlassSurface>
+
+          <View style={styles.quickRow}>
+            {[
+              { label: "New Group", icon: "group-add" as const },
+              { label: "New Contact", icon: "person-add" as const },
+              { label: "Scan QR", icon: "qr-code-scanner" as const },
+            ].map((q) => (
+              <GlassSurface
+                key={q.label}
+                glassEnabled={glassEnabled}
+                style={styles.quickPill}
+              >
+                <MaterialIcons name={q.icon} size={16} color="#00D26A" />
+                <Text style={styles.quickLabel}>{q.label}</Text>
+              </GlassSurface>
+            ))}
+          </View>
+
+          <Text style={styles.sectionLabel}>FREQUENTLY CONTACTED</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.freqRail}
+          >
+            {chats.slice(0, 5).map((c) => (
+              <Pressable
+                key={`freq-${c.id}`}
+                onPress={() => {
+                  onSelectChat(c.id);
+                  onClose();
+                }}
+                style={styles.freqItem}
+              >
+                <Image source={{ uri: c.avatar }} style={styles.freqAvatar} />
+                <Text style={styles.freqName} numberOfLines={1}>
+                  {c.name}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+
+          <Text style={styles.sectionLabel}>CONTACTS</Text>
           <FlatList
-            data={chats}
+            data={filtered}
             keyExtractor={(item) => item.id}
             showsVerticalScrollIndicator={false}
             renderItem={({ item }) => (
@@ -90,7 +153,7 @@ export function NewChatSheet({
                     {item.name}
                   </Text>
                   <Text style={styles.sub} numberOfLines={1}>
-                    {item.isGroup ? "Group conversation" : "Tap to message"}
+                    {item.username ?? (item.isGroup ? "Group" : "Available")}
                   </Text>
                 </View>
               </Pressable>
@@ -113,15 +176,14 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.55)",
     justifyContent: "flex-end",
   },
-  sheetWrap: {
-    maxHeight: "75%",
-  },
+  sheetWrap: { maxHeight: "82%" },
   sheet: {
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    backgroundColor: "rgba(18,18,18,0.92)",
+    backgroundColor: "rgba(18,18,18,0.95)",
     paddingHorizontal: 16,
     paddingTop: 12,
+    gap: 10,
   },
   grabber: {
     width: 40,
@@ -129,19 +191,13 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     backgroundColor: "rgba(255,255,255,0.28)",
     alignSelf: "center",
-    marginBottom: 12,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 12,
   },
-  title: {
-    color: "#F5F5F5",
-    fontSize: 20,
-    fontWeight: "600",
-  },
+  title: { color: "#F5F5F5", fontSize: 20, fontWeight: "600" },
   closeBtn: {
     width: 36,
     height: 36,
@@ -150,6 +206,37 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  searchPill: {
+    height: 42,
+    borderRadius: 9999,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  searchInput: { flex: 1, color: "#F5F5F5", fontSize: 14.5 },
+  quickRow: { flexDirection: "row", justifyContent: "space-between", gap: 6 },
+  quickPill: {
+    flex: 1,
+    height: 36,
+    borderRadius: 9999,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+  },
+  quickLabel: { color: "#F5F5F5", fontSize: 11.5, fontWeight: "600" },
+  sectionLabel: {
+    color: "#A3A3A3",
+    fontSize: 11,
+    fontWeight: "600",
+    letterSpacing: 1,
+    marginTop: 2,
+  },
+  freqRail: { gap: 14, paddingVertical: 4 },
+  freqItem: { alignItems: "center", width: 58, gap: 4 },
+  freqAvatar: { width: 48, height: 48, borderRadius: 9999 },
+  freqName: { color: "#D4D4D4", fontSize: 11 },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -158,25 +245,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 16,
   },
-  rowPressed: {
-    backgroundColor: "rgba(255,255,255,0.08)",
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 9999,
-  },
-  rowText: {
-    flex: 1,
-  },
-  name: {
-    color: "#F5F5F5",
-    fontSize: 16,
-    fontWeight: "500",
-  },
-  sub: {
-    color: "#A3A3A3",
-    fontSize: 13,
-    marginTop: 2,
-  },
+  rowPressed: { backgroundColor: "rgba(255,255,255,0.08)" },
+  avatar: { width: 44, height: 44, borderRadius: 9999 },
+  rowText: { flex: 1 },
+  name: { color: "#F5F5F5", fontSize: 16, fontWeight: "500" },
+  sub: { color: "#A3A3A3", fontSize: 13, marginTop: 2 },
 });

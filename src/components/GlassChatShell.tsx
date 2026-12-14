@@ -3,7 +3,6 @@ import {
   FlatList,
   Image,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -26,6 +25,9 @@ import { UpdatesTab } from "./UpdatesTab";
 import { CommunitiesTab } from "./CommunitiesTab";
 import { SettingsModal } from "./SettingsModal";
 import { ChatInfoSheet } from "./ChatInfoSheet";
+import { CallsTab } from "./CallsTab";
+import { ProfileModal } from "./ProfileModal";
+import { CameraModal } from "./CameraModal";
 
 export function GlassChatShell() {
   const insets = useSafeAreaInsets();
@@ -46,8 +48,6 @@ export function GlassChatShell() {
     markAllRead,
     deleteChat,
     setDisappearingTimer,
-    startCall,
-    createCallLink,
   } = useAppState();
 
   const [activeTab, setActiveTab] = useState<NavTab>("chats");
@@ -59,7 +59,8 @@ export function GlassChatShell() {
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [callLinkBanner, setCallLinkBanner] = useState<string | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
 
   const isSecretUnlocked = searchQuery.trim() === secretCode;
 
@@ -317,88 +318,7 @@ export function GlassChatShell() {
       )}
 
       {activeTab === "calls" && (
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{
-            paddingTop: insets.top + 18,
-            paddingHorizontal: 16,
-            paddingBottom: bottomSpacer,
-            gap: 14,
-          }}
-        >
-          <Text style={styles.displayTitle}>Calls</Text>
-
-          <Pressable
-            onPress={() => setCallLinkBanner(createCallLink())}
-          >
-            <GlassSurface glassEnabled={glassEnabled} style={styles.linkCard}>
-              <View style={styles.linkIcon}>
-                <MaterialIcons name="link" size={22} color="#0A0A0A" />
-              </View>
-              <View style={styles.linkBody}>
-                <Text style={styles.linkTitle}>Create Call Link</Text>
-                <Text style={styles.linkSub}>
-                  {callLinkBanner ?? "Share a link for guest voice or video"}
-                </Text>
-              </View>
-            </GlassSurface>
-          </Pressable>
-
-          <Text style={styles.sectionLabel}>RECENT</Text>
-          {calls.map((call) => (
-            <GlassSurface
-              key={call.id}
-              glassEnabled={glassEnabled}
-              style={styles.callCard}
-            >
-              <Image source={{ uri: call.avatar }} style={styles.callAvatar} />
-              <View style={styles.linkBody}>
-                <Text
-                  style={[
-                    styles.callName,
-                    call.missed && styles.callNameMissed,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {call.name}
-                </Text>
-                <View style={styles.callMetaRow}>
-                  <MaterialIcons
-                    name={
-                      call.missed
-                        ? "call-missed"
-                        : call.direction === "outgoing"
-                          ? "call-made"
-                          : "call-received"
-                    }
-                    size={15}
-                    color="#A3A3A3"
-                  />
-                  <Text style={styles.callMetaText}>
-                    {call.missed ? "Missed" : call.direction} {call.type} ·{" "}
-                    {call.time}
-                  </Text>
-                </View>
-              </View>
-
-              <Pressable
-                onPress={() => startCall(call.name, call.avatar, call.type)}
-                accessibilityLabel={`Call ${call.name}`}
-              >
-                <GlassSurface
-                  glassEnabled={glassEnabled}
-                  style={styles.callActionBtn}
-                >
-                  <MaterialIcons
-                    name={call.type === "video" ? "videocam" : "call"}
-                    size={20}
-                    color="#00D26A"
-                  />
-                </GlassSurface>
-              </Pressable>
-            </GlassSurface>
-          ))}
-        </ScrollView>
+        <CallsTab onOpenNewCall={() => setNewChatOpen(true)} />
       )}
 
       <FloatingNav
@@ -426,6 +346,25 @@ export function GlassChatShell() {
       <SettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
+        onOpenProfile={() => {
+          setSettingsOpen(false);
+          setProfileOpen(true);
+        }}
+      />
+
+      <ProfileModal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        onPickAvatar={pickCoverImage}
+      />
+
+      <CameraModal
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onPickGallery={() => {
+          setCameraOpen(false);
+          pickCoverImage();
+        }}
       />
 
       <ActiveCallOverlay />

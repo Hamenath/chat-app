@@ -110,6 +110,8 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   const [viewOnceViewer, setViewOnceViewer] = useState<MessageItem | null>(null);
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const [wallpaperThemeIdx, setWallpaperThemeIdx] = useState(0);
+  const [simTyping, setSimTyping] = useState(false);
+  const [lightboxUri, setLightboxUri] = useState<string | null>(null);
 
   const WALLPAPER_GLOWS = [
     ["rgba(0, 210, 106, 0.22)", "rgba(56, 189, 248, 0.16)"],
@@ -169,6 +171,29 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
     setEmojiOpen(false);
     setAttachOpen(false);
     setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 60);
+
+    if (!editingMsgId) {
+      const targetChatId = chat.id;
+      const targetName = chat.name;
+      setTimeout(() => setSimTyping(true), 600);
+      setTimeout(() => {
+        setSimTyping(false);
+        const replies = [
+          "Got it! Looks super clean ✨",
+          "Sounds good, see you soon!",
+          "Haha love that 😂",
+          "Let's do it!",
+        ];
+        const reply = replies[Math.floor(Math.random() * replies.length)];
+        sendMessage(targetChatId, {
+          sender: "them",
+          senderName: targetName,
+          type: "text",
+          text: reply,
+        });
+        setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 60);
+      }, 1500);
+    }
   };
 
   const handlePickPhoto = async () => {
@@ -295,8 +320,12 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                 {chat.name}
               </Text>
               <Text style={styles.headerSub} numberOfLines={1}>
-                {chat.presenceText ??
-                  (chat.isGroup ? "tap for group info" : "last seen recently")}
+                {simTyping
+                  ? "typing..."
+                  : (chat.presenceText ??
+                    (chat.isGroup
+                      ? "tap for group info"
+                      : "last seen recently"))}
               </Text>
             </View>
           </Pressable>
@@ -381,10 +410,12 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                 )}
 
                 {item.type === "image" && item.imageUri && (
-                  <Image
-                    source={{ uri: item.imageUri }}
-                    style={styles.msgImage}
-                  />
+                  <Pressable onPress={() => setLightboxUri(item.imageUri ?? null)}>
+                    <Image
+                      source={{ uri: item.imageUri }}
+                      style={styles.msgImage}
+                    />
+                  </Pressable>
                 )}
 
                 {item.type === "voice" && (
@@ -683,34 +714,26 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
           </GlassSurface>
         )}
 
-        {/* Attachment Tray */}
+        {/* 4x2 Attachment Tray */}
         {attachOpen && (
           <GlassSurface glassEnabled={glassEnabled} style={styles.attachTray}>
-            <Pressable onPress={handlePickPhoto} style={styles.attachItem}>
-              <MaterialIcons name="photo-camera" size={22} color="#00D26A" />
-              <Text style={styles.attachLabel}>Camera</Text>
-            </Pressable>
-            <Pressable onPress={handlePickPhoto} style={styles.attachItem}>
-              <MaterialIcons name="photo-library" size={22} color="#38BDF8" />
-              <Text style={styles.attachLabel}>Gallery</Text>
-            </Pressable>
-            <Pressable onPress={handleSendPoll} style={styles.attachItem}>
-              <MaterialIcons name="poll" size={22} color="#FACC15" />
-              <Text style={styles.attachLabel}>Poll</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => setViewOnceMode((v) => !v)}
-              style={styles.attachItem}
-            >
-              <MaterialIcons
-                name="looks-one"
-                size={22}
-                color={viewOnceMode ? "#00D26A" : "#A3A3A3"}
-              />
-              <Text style={styles.attachLabel}>
-                {viewOnceMode ? "View 1x On" : "View Once"}
-              </Text>
-            </Pressable>
+            {[
+              { label: "Photo", icon: "photo-library" as const, color: "#38BDF8", onPress: handlePickPhoto },
+              { label: "Video", icon: "videocam" as const, color: "#A855F7", onPress: handlePickPhoto },
+              { label: "File", icon: "insert-drive-file" as const, color: "#60A5FA", onPress: () => { setAttachOpen(false); sendMessage(chat.id, { sender: "me", type: "text", text: "📄 Design_Spec_v2.pdf" }); } },
+              { label: "Location", icon: "location-on" as const, color: "#00D26A", onPress: () => { setAttachOpen(false); sendMessage(chat.id, { sender: "me", type: "text", text: "📍 San Francisco, CA" }); } },
+              { label: "Contact", icon: "person" as const, color: "#F59E0B", onPress: () => { setAttachOpen(false); sendMessage(chat.id, { sender: "me", type: "text", text: "👤 Mahsa Nasiri (@mahsa.studio)" }); } },
+              { label: "Poll", icon: "poll" as const, color: "#FACC15", onPress: handleSendPoll },
+              { label: "Audio", icon: "audiotrack" as const, color: "#EC4899", onPress: () => { setAttachOpen(false); handleSendVoiceNote(); } },
+              { label: viewOnceMode ? "View 1x On" : "View Once", icon: "looks-one" as const, color: viewOnceMode ? "#00D26A" : "#A3A3A3", onPress: () => setViewOnceMode((v) => !v) },
+            ].map((tile) => (
+              <Pressable key={tile.label} onPress={tile.onPress} style={styles.attachItem}>
+                <View style={styles.attachIconCircle}>
+                  <MaterialIcons name={tile.icon} size={22} color={tile.color} />
+                </View>
+                <Text style={styles.attachLabel}>{tile.label}</Text>
+              </Pressable>
+            ))}
           </GlassSurface>
         )}
 
@@ -961,6 +984,23 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
               Playing View-Once Voice Note...
             </Text>
           )}
+        </View>
+      )}
+
+      {/* Fullscreen Image Lightbox */}
+      {lightboxUri && (
+        <View style={styles.viewOnceModal}>
+          <Pressable
+            onPress={() => setLightboxUri(null)}
+            style={styles.viewOnceClose}
+          >
+            <MaterialIcons name="close" size={26} color="#FFFFFF" />
+          </Pressable>
+          <Image
+            source={{ uri: lightboxUri }}
+            style={styles.viewOnceImage}
+            resizeMode="contain"
+          />
         </View>
       )}
 
@@ -1258,10 +1298,20 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 22,
     flexDirection: "row",
-    justifyContent: "space-around",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 14,
   },
-  attachItem: { alignItems: "center", gap: 4 },
-  attachLabel: { color: "#F5F5F5", fontSize: 12 },
+  attachItem: { width: "24%", alignItems: "center", gap: 6 },
+  attachIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 9999,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  attachLabel: { color: "#F5F5F5", fontSize: 11.5 },
   emojiTray: {
     marginHorizontal: 12,
     marginBottom: 8,

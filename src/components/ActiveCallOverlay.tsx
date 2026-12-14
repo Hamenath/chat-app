@@ -17,6 +17,8 @@ export function ActiveCallOverlay() {
   const [muted, setMuted] = useState(false);
   const [speaker, setSpeaker] = useState(false);
   const [videoOn, setVideoOn] = useState(false);
+  const [keypadOpen, setKeypadOpen] = useState(false);
+  const [dialed, setDialed] = useState("");
   const [frontCam, setFrontCam] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState("None");
@@ -70,8 +72,14 @@ export function ActiveCallOverlay() {
       exiting={FadeOut.duration(180)}
       style={StyleSheet.absoluteFill}
     >
+      <Image
+        source={{ uri: activeCall.avatar }}
+        style={StyleSheet.absoluteFill}
+        blurRadius={35}
+        resizeMode="cover"
+      />
       <LinearGradient
-        colors={["#1B3A5C", "#0C1420"]}
+        colors={["rgba(18,18,18,0.68)", "rgba(18,18,18,0.88)", "#121212"]}
         style={[
           styles.container,
           {
@@ -98,9 +106,9 @@ export function ActiveCallOverlay() {
         </View>
 
         <View style={styles.topInfo}>
-          <Text style={styles.encryptedLabel}>
-            {videoOn ? `VIDEO · ${selectedFilter.toUpperCase()}` : "END-TO-END ENCRYPTED"}
-          </Text>
+          <View style={styles.hdBadge}>
+            <Text style={styles.hdBadgeText}>HD Voice</Text>
+          </View>
           <Text style={styles.callerName}>{activeCall.name}</Text>
           <Text style={styles.callTimer}>{timeText}</Text>
         </View>
@@ -134,6 +142,27 @@ export function ActiveCallOverlay() {
           </GlassSurface>
         )}
 
+        {keypadOpen && (
+          <GlassSurface glassEnabled={glassEnabled} style={styles.keypadBox}>
+            {dialed.length > 0 && (
+              <Text style={styles.dialedText}>{dialed}</Text>
+            )}
+            <View style={styles.keypadGrid}>
+              {["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"].map(
+                (k) => (
+                  <Pressable
+                    key={k}
+                    onPress={() => setDialed((d) => `${d}${k}`)}
+                    style={styles.keyBtn}
+                  >
+                    <Text style={styles.keyText}>{k}</Text>
+                  </Pressable>
+                )
+              )}
+            </View>
+          </GlassSurface>
+        )}
+
         <GlassSurface glassEnabled={glassEnabled} style={styles.controlsBar}>
           <Pressable
             onPress={() => setSpeaker((v) => !v)}
@@ -143,6 +172,17 @@ export function ActiveCallOverlay() {
               name="volume-up"
               size={22}
               color={speaker ? "#0A0A0A" : "#FFFFFF"}
+            />
+          </Pressable>
+
+          <Pressable
+            onPress={() => setKeypadOpen((v) => !v)}
+            style={[styles.controlBtn, keypadOpen && styles.controlBtnActive]}
+          >
+            <MaterialIcons
+              name="dialpad"
+              size={22}
+              color={keypadOpen ? "#0A0A0A" : "#FFFFFF"}
             />
           </Pressable>
 
@@ -225,12 +265,37 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   topInfo: { alignItems: "center" },
-  encryptedLabel: {
-    fontSize: 11,
-    fontWeight: "600",
-    letterSpacing: 1,
-    color: "rgba(255,255,255,0.7)",
+  hdBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 9999,
+    backgroundColor: "rgba(0, 210, 106, 0.2)",
+    borderWidth: 1,
+    borderColor: "rgba(0, 210, 106, 0.45)",
   },
+  hdBadgeText: { color: "#00D26A", fontSize: 11, fontWeight: "700" },
+  keypadBox: { borderRadius: 24, padding: 14, gap: 10 },
+  dialedText: {
+    color: "#FFFFFF",
+    fontSize: 20,
+    fontWeight: "600",
+    textAlign: "center",
+  },
+  keypadGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 8,
+  },
+  keyBtn: {
+    width: "31%",
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  keyText: { color: "#FFFFFF", fontSize: 18, fontWeight: "600" },
   callerName: { fontSize: 30, fontWeight: "300", color: "#FFFFFF", marginTop: 8 },
   callTimer: { fontSize: 16, color: "#00D26A", marginTop: 4 },
   avatarWrap: { alignItems: "center", justifyContent: "center" },
@@ -281,8 +346,8 @@ const styles = StyleSheet.create({
   },
   controlBtnActive: { backgroundColor: "#FFFFFF" },
   endBtn: {
-    width: 56,
-    height: 56,
+    width: 68,
+    height: 68,
     borderRadius: 9999,
     backgroundColor: "#FF4D5E",
     alignItems: "center",
