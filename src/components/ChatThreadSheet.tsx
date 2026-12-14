@@ -141,6 +141,21 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
     transform: [{ scale: sendScale.value }],
   }));
 
+  const runningGlowStyle = useAnimatedStyle(() => ({
+    opacity: draft.trim().length === 0 ? 0.55 : 0.15,
+    backgroundColor: interpolateColor(
+      borderProgress.value,
+      [0, 0.25, 0.5, 0.75, 1],
+      [
+        "rgba(0, 210, 106, 0.28)",
+        "rgba(56, 189, 248, 0.28)",
+        "rgba(168, 85, 247, 0.28)",
+        "rgba(236, 72, 153, 0.28)",
+        "rgba(0, 210, 106, 0.28)",
+      ]
+    ),
+  }));
+
   if (!chat) return null;
 
   const pinnedMessage = chat.messages.find((m) => m.pinned);
@@ -752,7 +767,12 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
             { paddingBottom: Math.max(insets.bottom, 16) },
           ]}
         >
-          <Animated.View style={[styles.composerBorderWrap, runningBorderStyle]}>
+          <View style={styles.composerOuterWrap}>
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.composerTailGlow, runningGlowStyle]}
+            />
+            <Animated.View style={[styles.composerBorderWrap, runningBorderStyle]}>
             <GlassSurface
               glassEnabled={glassEnabled}
               style={styles.composerInputWrap}
@@ -790,6 +810,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
               />
             </GlassSurface>
           </Animated.View>
+          </View>
 
           <Animated.View style={sendBtnAnimStyle}>
             <Pressable
@@ -1196,8 +1217,19 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     gap: 8,
   },
-  composerBorderWrap: {
+  composerOuterWrap: {
     flex: 1,
+    position: "relative",
+  },
+  composerTailGlow: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    bottom: -4,
+    left: -4,
+    borderRadius: 29,
+  },
+  composerBorderWrap: {
     borderRadius: 25,
     overflow: "hidden",
   },
