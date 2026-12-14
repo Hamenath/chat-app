@@ -36,8 +36,8 @@ interface AppStateContextValue {
   myUsername: string;
   setMyUsername: (u: string) => void;
   secretCode: string;
-  coverUri: string;
-  setCoverUri: (uri: string) => void;
+  coverUri: string | null;
+  setCoverUri: (uri: string | null) => void;
   activeCall: ActiveCallState | null;
   startCall: (name: string, avatar: string, type: "voice" | "video") => void;
   toggleCallMinimize: () => void;
@@ -84,7 +84,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [glassEnabled, setGlassEnabled] = useState(true);
   const [strictSecurityMode, setStrictSecurityMode] = useState(false);
   const [myUsername, setMyUsername] = useState("@elena_vance");
-  const [coverUri, setCoverUri] = useState(HERO_PORTRAIT_URL);
+  const [coverUri, setCoverUri] = useState<string | null>(null);
   const [activeCall, setActiveCall] = useState<ActiveCallState | null>(null);
   const [groupVoiceChatName, setGroupVoiceChatName] = useState<string | null>(
     null
@@ -392,7 +392,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     const newStatus: StatusStory = {
       id: `st-${Date.now()}`,
       userName: "My Status",
-      avatar: coverUri,
+      avatar: coverUri ?? HERO_PORTRAIT_URL,
       time: "Just now",
       viewed: false,
       kind: imageUri ? "image" : "text",

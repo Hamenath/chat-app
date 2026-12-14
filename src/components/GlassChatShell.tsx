@@ -14,7 +14,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FilterKey, HERO_PORTRAIT_URL, NavTab } from "../data/chats";
+import { FilterKey, NavTab } from "../data/chats";
 import { useAppState } from "../context/AppStateContext";
 import { GlassSurface } from "./GlassSurface";
 import { FloatingNav } from "./FloatingNav";
@@ -120,11 +120,13 @@ export function GlassChatShell() {
   const unviewedUpdatesCount = statuses.filter((s) => !s.viewed).length;
   const bottomSpacer = Math.max(insets.bottom, 16) + 92;
 
-  const renderChatsHeader = () => (
+  const chatsHeader = (
     <View>
       <View style={styles.heroBackdrop} pointerEvents="none">
         <Image
-          source={{ uri: coverUri }}
+          source={
+            coverUri ? { uri: coverUri } : require("../../assets/icon.png")
+          }
           style={styles.heroImage}
           resizeMode="cover"
         />
@@ -260,7 +262,7 @@ export function GlassChatShell() {
           data={filteredChats}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
-          ListHeaderComponent={renderChatsHeader}
+          ListHeaderComponent={chatsHeader}
           contentContainerStyle={{ paddingBottom: bottomSpacer }}
           ListEmptyComponent={
             <View style={styles.emptyState}>
@@ -443,7 +445,7 @@ export function GlassChatShell() {
             </Pressable>
             <Pressable
               onPress={() => {
-                setCoverUri(HERO_PORTRAIT_URL);
+                setCoverUri(null);
                 setMenuOpen(false);
               }}
               style={styles.menuItem}

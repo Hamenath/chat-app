@@ -163,16 +163,22 @@ export function SwipeableChatRow({
             <MaterialIcons name="volume-off" size={14} color="#A3A3A3" />
           )}
         </View>
-        <Text
-          style={[styles.chatPreview, isUnread && styles.chatPreviewUnread]}
-          numberOfLines={1}
-        >
-          {chat.presenceText === "typing..."
-            ? "typing..."
-            : chat.presenceText === "recording audio..."
-              ? "recording audio..."
-              : chat.preview}
-        </Text>
+        <Animated.View style={isTyping ? breathingStyle : undefined}>
+          <Text
+            style={[
+              styles.chatPreview,
+              isUnread && styles.chatPreviewUnread,
+              isTyping && styles.chatPreviewTyping,
+            ]}
+            numberOfLines={1}
+          >
+            {isTyping
+              ? "typing..."
+              : chat.presenceText === "recording audio..."
+                ? "recording audio..."
+                : chat.preview}
+          </Text>
+        </Animated.View>
       </View>
 
       {isUnread ? (
@@ -211,25 +217,16 @@ export function SwipeableChatRow({
         overshootRight={false}
       >
         <Pressable onPress={onPress}>
-          <Animated.View style={isTyping ? breathingStyle : undefined}>
-            {isTyping ? (
-              <GlassSurface
-                glassEnabled={glassEnabled}
-                style={styles.chatRowTypingGlass}
-              >
-                {rowInner}
-              </GlassSurface>
-            ) : isUnread ? (
-              <GlassSurface
-                glassEnabled={glassEnabled}
-                style={styles.chatRowGlass}
-              >
-                {rowInner}
-              </GlassSurface>
-            ) : (
-              <View style={styles.chatRowPlain}>{rowInner}</View>
-            )}
-          </Animated.View>
+          {isUnread ? (
+            <GlassSurface
+              glassEnabled={glassEnabled}
+              style={styles.chatRowGlass}
+            >
+              {rowInner}
+            </GlassSurface>
+          ) : (
+            <View style={styles.chatRowPlain}>{rowInner}</View>
+          )}
         </Pressable>
       </ReanimatedSwipeable>
     </Animated.View>
@@ -320,6 +317,10 @@ const styles = StyleSheet.create({
   },
   chatPreviewUnread: {
     color: "rgba(245, 245, 245, 0.94)",
+  },
+  chatPreviewTyping: {
+    color: "#00D26A",
+    fontWeight: "600",
   },
   chatMetaUnread: {
     alignItems: "flex-end",
