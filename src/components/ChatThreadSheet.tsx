@@ -142,18 +142,12 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   }));
 
   const runningGlowStyle = useAnimatedStyle(() => ({
-    opacity: draft.trim().length === 0 ? 0.55 : 0.15,
-    backgroundColor: interpolateColor(
-      borderProgress.value,
-      [0, 0.25, 0.5, 0.75, 1],
-      [
-        "rgba(0, 210, 106, 0.28)",
-        "rgba(56, 189, 248, 0.28)",
-        "rgba(168, 85, 247, 0.28)",
-        "rgba(236, 72, 153, 0.28)",
-        "rgba(0, 210, 106, 0.28)",
-      ]
-    ),
+    opacity: draft.trim().length === 0 ? 1 : 0.25,
+    transform: [
+      {
+        translateX: -180 + borderProgress.value * 440,
+      },
+    ],
   }));
 
   if (!chat) return null;
@@ -768,11 +762,22 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
           ]}
         >
           <View style={styles.composerOuterWrap}>
-            <Animated.View
-              pointerEvents="none"
-              style={[styles.composerTailGlow, runningGlowStyle]}
-            />
-            <Animated.View style={[styles.composerBorderWrap, runningBorderStyle]}>
+            <View style={styles.composerBorderTrack} pointerEvents="none">
+              <Animated.View style={[styles.composerBeamWrap, runningGlowStyle]}>
+                <LinearGradient
+                  colors={[
+                    "transparent",
+                    "rgba(0, 210, 106, 0.95)",
+                    "rgba(56, 189, 248, 0.95)",
+                    "transparent",
+                  ]}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
+                  style={styles.composerBeamGradient}
+                />
+              </Animated.View>
+            </View>
+            <View style={styles.composerBorderWrap}>
             <GlassSurface
               glassEnabled={glassEnabled}
               style={styles.composerInputWrap}
@@ -809,7 +814,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                 style={styles.composerInput}
               />
             </GlassSurface>
-          </Animated.View>
+            </View>
           </View>
 
           <Animated.View style={sendBtnAnimStyle}>
@@ -1220,18 +1225,31 @@ const styles = StyleSheet.create({
   composerOuterWrap: {
     flex: 1,
     position: "relative",
+    padding: 2,
+    borderRadius: 27,
+    overflow: "hidden",
   },
-  composerTailGlow: {
+  composerBorderTrack: {
     position: "absolute",
-    top: -4,
-    right: -4,
-    bottom: -4,
-    left: -4,
-    borderRadius: 29,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 27,
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
+  },
+  composerBeamWrap: {
+    width: 160,
+    height: "100%",
+  },
+  composerBeamGradient: {
+    width: "100%",
+    height: "100%",
   },
   composerBorderWrap: {
     borderRadius: 25,
     overflow: "hidden",
+    backgroundColor: "#121212",
   },
   composerInputWrap: {
     minHeight: 50,
