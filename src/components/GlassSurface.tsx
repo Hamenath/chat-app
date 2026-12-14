@@ -16,7 +16,7 @@ interface GlassSurfaceProps {
 export function GlassSurface({
   children,
   glassEnabled = true,
-  intensity = 48,
+  intensity = 58,
   style,
 }: GlassSurfaceProps) {
   if (!glassEnabled) {
