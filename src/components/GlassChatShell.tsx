@@ -211,7 +211,7 @@ export function GlassChatShell() {
 
       <View style={styles.controlsBlock}>
         <GlassSurface glassEnabled={glassEnabled} style={styles.searchBar}>
-          <MaterialIcons name="search" size={20} color="#FFC400" />
+          <MaterialIcons name="search" size={20} color="#00D26A" />
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -224,7 +224,7 @@ export function GlassChatShell() {
               <MaterialIcons name="close" size={18} color="#A5A5A5" />
             </Pressable>
           ) : (
-            <MaterialIcons name="lock-outline" size={18} color="#FFC400" />
+            <MaterialIcons name="lock-outline" size={18} color="#00D26A" />
           )}
         </GlassSurface>
 
@@ -607,7 +607,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 9999,
-    backgroundColor: "#FFC400",
+    backgroundColor: "#00D26A",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -617,10 +617,10 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 9999,
-    backgroundColor: "#FFC400",
+    backgroundColor: "#00D26A",
     marginTop: 8,
   },
-  secretHighlight: { color: "#FFC400", fontWeight: "700" },
+  secretHighlight: { color: "#00D26A", fontWeight: "700" },
   displayTitle: {
     color: "#F5F5F5",
     fontSize: 42,

@@ -83,7 +83,7 @@ export function FloatingNav({
                   <MaterialIcons
                     name={tab.icon}
                     size={22}
-                    color={active ? "#FFC400" : "#F5F5F5"}
+                    color={active ? "#00D26A" : "#F5F5F5"}
                   />
                   {tab.badge !== undefined && tab.badge > 0 && (
                     <View style={styles.badge}>
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
   },
   underlineActive: {
-    backgroundColor: "#FFC400",
+    backgroundColor: "#00D26A",
   },
   underlineIdle: {
     backgroundColor: "transparent",
@@ -192,14 +192,14 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: "rgba(255, 255, 255, 0.05)",
     borderWidth: 1.5,
-    borderColor: "rgba(255, 196, 0, 0.75)",
+    borderColor: "rgba(0, 210, 106, 0.75)",
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
   },
   goldBoxBtnActive: {
-    backgroundColor: "rgba(255, 196, 0, 0.14)",
-    borderColor: "#FFC400",
+    backgroundColor: "rgba(0, 210, 106, 0.16)",
+    borderColor: "#00D26A",
   },
   pressed: {
     transform: [{ scale: 0.94 }],
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     height: 17,
     paddingHorizontal: 4,
     borderRadius: 9999,
-    backgroundColor: "#FFC400",
+    backgroundColor: "#00D26A",
     alignItems: "center",
     justifyContent: "center",
   },

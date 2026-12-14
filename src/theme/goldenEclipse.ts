@@ -6,10 +6,10 @@ export const GOLDEN_ECLIPSE = {
   elevatedSurface: "rgba(255, 255, 255, 0.085)",
   solidFallback: "#141414",
 
-  // Primary Golds
-  gold: "#FFC400",
-  champagne: "#FFE7A3",
-  deepAmber: "#A87900",
+  // Primary Green
+  gold: "#00D26A",
+  champagne: "#86EFAC",
+  deepAmber: "#128C7E",
 
   // Typography
   textPrimary: "#F8F7F2",
@@ -19,8 +19,8 @@ export const GOLDEN_ECLIPSE = {
 
   // Borders
   glassBorder: "rgba(255, 255, 255, 0.10)",
-  goldenBorder: "rgba(255, 196, 0, 0.32)",
-  goldenSoft: "rgba(255, 196, 0, 0.14)",
+  goldenBorder: "rgba(0, 210, 106, 0.35)",
+  goldenSoft: "rgba(0, 210, 106, 0.14)",
 
   // Semantic
   danger: "#FF4D5E",
