@@ -39,7 +39,49 @@ export const APPLE_EMOJI_MAP: Record<string, string> = {
   "🚀": "1f680",
   "📷": "1f4f7",
   "🍵": "1f375",
+  "🐶": "1f436",
+  "🐱": "1f431",
+  "🌸": "1f338",
+  "🌊": "1f30a",
+  "🍕": "1f355",
+  "☕": "2615",
+  "⚽": "26bd",
+  "🎵": "1f3b5",
+  "💡": "1f4a1",
+  "💎": "1f48e",
 };
+
+export const APPLE_EMOJI_CATEGORIES: {
+  id: string;
+  label: string;
+  emojis: string[];
+}[] = [
+  {
+    id: "smileys",
+    label: "Smileys & People",
+    emojis: ["😀", "😂", "🥹", "😍", "🥰", "😘", "😎", "🤩", "🥳", "😭", "😮", "😢", "🤔", "🤗"],
+  },
+  {
+    id: "hearts",
+    label: "Hearts & Gestures",
+    emojis: ["❤️", "🩵", "💜", "🙏", "👍", "👏", "🔥", "✨", "💯"],
+  },
+  {
+    id: "nature",
+    label: "Animals & Nature",
+    emojis: ["🐶", "🐱", "🌸", "🌊"],
+  },
+  {
+    id: "food",
+    label: "Food & Drink",
+    emojis: ["🍕", "☕", "🍵"],
+  },
+  {
+    id: "objects",
+    label: "Activities & Objects",
+    emojis: ["🎉", "🚀", "⚽", "🎵", "📷", "💡", "💎"],
+  },
+];
 
 export const APPLE_EMOJI_LIST = Object.entries(APPLE_EMOJI_MAP).map(
   ([char, code]) => ({ char, code })

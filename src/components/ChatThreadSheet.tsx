@@ -5,6 +5,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -26,7 +27,7 @@ import { useAppState } from "../context/AppStateContext";
 import { GlassSurface } from "./GlassSurface";
 import { ChatInfoSheet } from "./ChatInfoSheet";
 import {
-  APPLE_EMOJI_LIST,
+  APPLE_EMOJI_CATEGORIES,
   AppleEmojiIcon,
   AppleEmojiText,
 } from "./AppleEmojiText";
@@ -648,7 +649,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
           </GlassSurface>
         )}
 
-        {/* Apple iOS Emoji Picker Tray */}
+        {/* Apple iOS Emoji Picker Tray (Categorized Sections) */}
         {emojiOpen && (
           <GlassSurface glassEnabled={glassEnabled} style={styles.emojiTray}>
             <Text style={styles.emojiSectionLabel}>QUICK REACT</Text>
@@ -675,18 +676,29 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                 </Pressable>
               ))}
             </View>
-            <Text style={styles.emojiSectionLabel}>APPLE iOS EMOJIS</Text>
-            <View style={styles.emojiGrid}>
-              {APPLE_EMOJI_LIST.slice(0, 24).map((em) => (
-                <Pressable
-                  key={em.code}
-                  onPress={() => setDraft((prev) => `${prev}${em.char}`)}
-                  style={styles.emojiCell}
-                >
-                  <AppleEmojiIcon emoji={em.char} size={26} />
-                </Pressable>
+            <ScrollView
+              style={styles.emojiScroll}
+              showsVerticalScrollIndicator={false}
+            >
+              {APPLE_EMOJI_CATEGORIES.map((cat) => (
+                <View key={cat.id} style={styles.emojiCatSection}>
+                  <Text style={styles.emojiSectionLabel}>
+                    {cat.label.toUpperCase()}
+                  </Text>
+                  <View style={styles.emojiGrid}>
+                    {cat.emojis.map((em) => (
+                      <Pressable
+                        key={`${cat.id}-${em}`}
+                        onPress={() => setDraft((prev) => `${prev}${em}`)}
+                        style={styles.emojiCell}
+                      >
+                        <AppleEmojiIcon emoji={em} size={26} />
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
               ))}
-            </View>
+            </ScrollView>
           </GlassSurface>
         )}
 
@@ -1112,8 +1124,14 @@ const styles = StyleSheet.create({
   emojiGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
     gap: 6,
+  },
+  emojiScroll: {
+    maxHeight: 170,
+  },
+  emojiCatSection: {
+    gap: 6,
+    marginBottom: 10,
   },
   emojiCell: {
     width: "11%",
