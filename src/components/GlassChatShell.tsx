@@ -12,6 +12,8 @@ import {
 } from "@/data/chats";
 import { FloatingNav } from "@/components/FloatingNav";
 import { ChatThreadSheet } from "@/components/ChatThreadSheet";
+import { ActiveCallOverlay, ActiveCallTarget } from "@/components/ActiveCallOverlay";
+import { NewChatSheet } from "@/components/NewChatSheet";
 
 export function GlassChatShell() {
   const shellRef = useRef<HTMLDivElement>(null);
@@ -24,6 +26,8 @@ export function GlassChatShell() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
   const [glassEnabled, setGlassEnabled] = useState(true);
+  const [newChatOpen, setNewChatOpen] = useState(false);
+  const [activeCall, setActiveCall] = useState<ActiveCallTarget | null>(null);
 
   const totalUnread = useMemo(
     () => chats.reduce((acc, c) => acc + c.unreadCount, 0),
@@ -170,115 +174,80 @@ export function GlassChatShell() {
   const missedCallsCount = calls.filter((c) => c.missed).length;
 
   return (
-    <div className="min-h-dvh w-full flex items-center justify-center sm:py-6 sm:px-4 relative overflow-hidden bg-[#07090C]">
-      {/* Subtle Ambient Atmospheric Glow Behind Android Frame */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -top-30 left-[15%] w-95 h-95 rounded-full bg-primary/10 blur-[130px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -bottom-35 right-[12%] w-105 h-105 rounded-full bg-indigo-500/10 blur-[140px]"
-      />
+    <div
+      ref={shellRef}
+      data-glass={glassEnabled ? "on" : "off"}
+      className="relative w-full max-w-[480px] min-h-dvh mx-auto bg-background flex flex-col overflow-x-hidden"
+    >
+      {/* Scrollable Viewport Area */}
+      <div className="flex-1 overflow-y-auto no-scrollbar pb-[calc(env(safe-area-inset-bottom)+104px)] relative">
+        {activeTab === "chats" && (
+          <div className="relative min-h-full">
+            {/* Full-Bleed Hero Portrait Background (bleeds right up to top edge behind status bar & search bar) */}
+            <div className="pointer-events-none absolute top-0 inset-x-0 h-107.5 overflow-hidden bg-neutral-300 z-0">
+              <img
+                src={HERO_PORTRAIT_URL}
+                alt="Editorial portrait header"
+                className="hero-portrait absolute inset-0 w-full h-full object-cover object-top scale-[1.45] origin-[50%_14%]"
+              />
+              {/* Seamless Multi-Stop Dark Gradient Scrim Fading into #121212 Behind Search Bar */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-60 bg-linear-to-t from-background from-15% via-background/80 via-55% to-transparent"
+              />
+            </div>
 
-      {/* Root Mobile Shell (Android Flagship 412 x 915, 9:20 aspect ratio, sharp page edges) */}
-      <div
-        ref={shellRef}
-        data-glass={glassEnabled ? "on" : "off"}
-        className="relative w-full min-h-dvh sm:min-h-0 sm:w-103 sm:h-228.75 shrink-0 mx-auto rounded-none bg-background overflow-hidden flex flex-col sm:shadow-[0_28px_80px_rgba(0,0,0,0.75)] sm:ring-1 sm:ring-white/10"
-      >
-        {/* Scrollable Viewport Area */}
-        <div className="flex-1 overflow-y-auto no-scrollbar pb-24 relative">
-          {activeTab === "chats" && (
-            <div className="relative min-h-full">
-              {/* Seamless Hero Portrait Background (top 38%+ fading smoothly behind search bar & pills) */}
-              <div className="pointer-events-none absolute top-0 inset-x-0 h-112 overflow-hidden bg-neutral-300 z-0">
-                <img
-                  src={HERO_PORTRAIT_URL}
-                  alt="Editorial portrait header"
-                  className="hero-portrait absolute inset-x-0 top-4 w-full h-[calc(100%-16px)] object-cover object-top scale-[1.45] origin-[50%_14%]"
-                />
-                {/* Seamless Multi-Stop Dark Gradient Scrim Fading into #121212 Behind Search Bar */}
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-60 bg-linear-to-t from-background from-15% via-background/80 via-55% to-transparent"
-                />
-              </div>
-
-              {/* Top Hero Header Content */}
-              <header className="relative z-10 h-76 w-full flex flex-col justify-between">
-                {/* Android Status Bar + Center Punch-Hole Camera */}
-                <div className="pt-3 px-6 flex items-center justify-between">
-                  <span className="font-label text-[14px] font-medium text-on-white-pill tabular-nums">
-                    9:41
+            {/* Top Hero Header Content */}
+            <header className="relative z-10 h-72 w-full flex flex-col justify-between pt-[calc(env(safe-area-inset-top)+16px)]">
+              {/* Floating Top Bar Icons (48px circles) */}
+              <div className="px-4 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("settings")}
+                  aria-label="More options"
+                  className="liquid-glass w-12 h-12 rounded-full text-on-surface inline-flex items-center justify-center transition-transform active:scale-95 hover:bg-white/15"
+                >
+                  <span className="material-symbols-outlined text-[22px]">
+                    more_horiz
                   </span>
-                  <div
-                    aria-hidden="true"
-                    className="w-3.5 h-3.5 rounded-full bg-black ring-1 ring-white/15"
-                  />
-                  <div
-                    className="flex items-center gap-1 text-on-white-pill"
-                    aria-hidden="true"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">
-                      signal_cellular_alt
-                    </span>
-                    <span className="material-symbols-outlined text-[16px]">
-                      wifi
-                    </span>
-                    <span className="material-symbols-outlined text-[18px]">
-                      battery_full
-                    </span>
-                  </div>
-                </div>
+                </button>
 
-                {/* Floating Top Bar Icons (48px circles) */}
-                <div className="px-4 flex items-center justify-between mt-1">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    aria-label="More options"
+                    aria-label="Open camera"
                     className="liquid-glass w-12 h-12 rounded-full text-on-surface inline-flex items-center justify-center transition-transform active:scale-95 hover:bg-white/15"
                   >
-                    <span className="material-symbols-outlined text-[22px]">
-                      more_horiz
+                    <span className="material-symbols-outlined text-[21px]">
+                      photo_camera
                     </span>
                   </button>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      aria-label="Open camera"
-                      className="liquid-glass w-12 h-12 rounded-full text-on-surface inline-flex items-center justify-center transition-transform active:scale-95 hover:bg-white/15"
-                    >
-                      <span className="material-symbols-outlined text-[21px]">
-                        photo_camera
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      aria-label="New chat"
-                      className="w-12 h-12 rounded-full bg-white-pill text-on-white-pill inline-flex items-center justify-center shadow-lg transition-transform active:scale-95 hover:opacity-90"
-                    >
-                      <span className="material-symbols-outlined text-[24px]">
-                        add
-                      </span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setNewChatOpen(true)}
+                    aria-label="New chat"
+                    className="w-12 h-12 rounded-full bg-white-pill text-on-white-pill inline-flex items-center justify-center shadow-lg transition-transform active:scale-95 hover:opacity-90"
+                  >
+                    <span className="material-symbols-outlined text-[24px]">
+                      add
+                    </span>
+                  </button>
                 </div>
+              </div>
 
-                {/* Overlaid Lower-Left Title & Subtitle */}
-                <div className="px-4 pb-3 mt-auto">
-                  <h1 className="hero-text font-display text-[42px] leading-11.5 tracking-[-0.5px] font-extralight text-on-surface">
-                    Chats
-                  </h1>
-                  <p className="hero-text font-title text-[18px] leading-6 font-normal text-neutral-200 mt-1">
-                    {totalUnread > 0 && firstUnreadChat
-                      ? `${totalUnread} unread from ${firstUnreadChat.name}`
-                      : "All caught up"}
-                  </p>
-                </div>
-              </header>
+              {/* Overlaid Lower-Left Title & Subtitle */}
+              <div className="px-4 pb-3 mt-auto">
+                <h1 className="hero-text font-display text-[42px] leading-11.5 tracking-[-0.5px] font-extralight text-on-surface">
+                  Chats
+                </h1>
+                <p className="hero-text font-title text-[18px] leading-6 font-normal text-neutral-200 mt-1">
+                  {totalUnread > 0 && firstUnreadChat
+                    ? `${totalUnread} unread from ${firstUnreadChat.name}`
+                    : "All caught up"}
+                </p>
+              </div>
+            </header>
 
               {/* Main Content */}
               <main
@@ -478,35 +447,13 @@ export function GlassChatShell() {
 
           {/* Secondary Tabs (Calls / Communities / Settings / Profile) */}
           {activeTab !== "chats" && (
-            <div ref={tabContentRef} className="flex flex-col min-h-full">
-              {/* Android Status Bar + Center Punch-Hole Camera */}
-              <div className="pt-3 px-6 flex items-center justify-between">
-                <span className="font-label text-[14px] font-medium text-on-surface tabular-nums">
-                  9:41
-                </span>
-                <div
-                  aria-hidden="true"
-                  className="w-3.5 h-3.5 rounded-full bg-black ring-1 ring-white/15"
-                />
-                <div
-                  className="flex items-center gap-1 text-on-surface"
-                  aria-hidden="true"
-                >
-                  <span className="material-symbols-outlined text-[16px]">
-                    signal_cellular_alt
-                  </span>
-                  <span className="material-symbols-outlined text-[16px]">
-                    wifi
-                  </span>
-                  <span className="material-symbols-outlined text-[18px]">
-                    battery_full
-                  </span>
-                </div>
-              </div>
-
+            <div
+              ref={tabContentRef}
+              className="flex flex-col min-h-full pt-[calc(env(safe-area-inset-top)+16px)]"
+            >
               {activeTab === "calls" && (
-                <div className="px-4 pt-6 flex flex-col gap-4">
-                  <h1 className="font-display text-[38px] font-extralight text-on-surface">
+                <div className="px-4 pt-2 flex flex-col gap-4">
+                  <h1 className="font-display text-[42px] leading-11.5 font-extralight text-on-surface">
                     Calls
                   </h1>
                   <p className="text-[12px] font-semibold tracking-[1px] uppercase text-on-surface-muted">
@@ -543,13 +490,26 @@ export function GlassChatShell() {
                             </span>
                             <span>
                               {call.missed ? "Missed" : call.direction}{" "}
-                              {call.type}
+                              {call.type} · {call.time}
                             </span>
                           </p>
                         </div>
-                        <span className="text-[12px] text-on-surface-muted tabular-nums">
-                          {call.time}
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveCall({
+                              name: call.name,
+                              avatar: call.avatar,
+                              type: call.type,
+                            })
+                          }
+                          aria-label={`Call ${call.name}`}
+                          className="liquid-glass w-10 h-10 rounded-full flex items-center justify-center text-primary hover:bg-white/15 transition-transform active:scale-90 shrink-0"
+                        >
+                          <span className="material-symbols-outlined text-[20px]">
+                            {call.type === "video" ? "videocam" : "call"}
+                          </span>
+                        </button>
                       </div>
                     ))}
                   </div>
@@ -557,36 +517,48 @@ export function GlassChatShell() {
               )}
 
               {activeTab === "communities" && (
-                <div className="px-4 pt-6 flex flex-col gap-4">
-                  <h1 className="font-display text-[38px] font-extralight text-on-surface">
-                    Communities
+                <div className="px-4 pt-2 flex flex-col gap-4">
+                  <h1 className="font-display text-[42px] leading-11.5 font-extralight text-on-surface">
+                    Groups
                   </h1>
-                  <div className="liquid-glass rounded-[24px] p-4 flex flex-col gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-primary/20 text-primary flex items-center justify-center">
-                        <span className="material-symbols-outlined text-[26px]">
-                          groups
-                        </span>
-                      </div>
-                      <div>
-                        <h3 className="text-[17px] font-medium text-on-surface">
-                          Design & Art Collective
-                        </h3>
-                        <p className="text-[13px] text-on-surface-muted">
-                          2 active groups · NY Trip, Art Club
-                        </p>
-                      </div>
-                    </div>
+                  <div className="flex flex-col gap-2.5">
+                    {chats
+                      .filter((c) => c.isGroup)
+                      .map((group) => (
+                        <button
+                          key={group.id}
+                          type="button"
+                          onClick={() => handleOpenChat(group.id)}
+                          className="liquid-glass rounded-card p-4 flex items-center gap-3 text-left hover:bg-white/15 transition-all active:scale-[0.99]"
+                        >
+                          <img
+                            src={group.avatar}
+                            alt={group.name}
+                            className="w-13 h-13 rounded-full object-cover shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <h3 className="text-[17px] font-medium text-on-surface truncate">
+                              {group.name}
+                            </h3>
+                            <p className="text-[14px] text-on-surface-muted truncate mt-0.5">
+                              {group.preview}
+                            </p>
+                          </div>
+                          <span className="material-symbols-outlined text-on-surface-muted text-[20px]">
+                            chevron_right
+                          </span>
+                        </button>
+                      ))}
                   </div>
                 </div>
               )}
 
               {activeTab === "settings" && (
-                <div className="px-4 pt-6 flex flex-col gap-4">
-                  <h1 className="font-display text-[38px] font-extralight text-on-surface">
+                <div className="px-4 pt-2 flex flex-col gap-4">
+                  <h1 className="font-display text-[42px] leading-11.5 font-extralight text-on-surface">
                     Settings
                   </h1>
-                  <div className="liquid-glass rounded-[24px] p-4 flex items-center justify-between gap-3">
+                  <div className="liquid-glass rounded-card p-4 flex items-center justify-between gap-3">
                     <div>
                       <p className="text-[16px] font-medium text-on-surface">
                         Glass blur effect
@@ -626,7 +598,7 @@ export function GlassChatShell() {
               )}
 
               {activeTab === "profile" && (
-                <div className="px-4 pt-8 flex flex-col items-center gap-4 text-center">
+                <div className="px-4 pt-6 flex flex-col items-center gap-4 text-center">
                   <img
                     src={HERO_PORTRAIT_URL}
                     alt="Profile"
@@ -658,8 +630,29 @@ export function GlassChatShell() {
           chat={selectedChat}
           onClose={() => setSelectedChatId(null)}
           onSendMessage={handleSendMessage}
+          onStartCall={(type) => {
+            if (!selectedChat) return;
+            setActiveCall({
+              name: selectedChat.name,
+              avatar: selectedChat.avatar,
+              type,
+            });
+          }}
         />
-      </div>
+
+        {/* New Chat Bottom Sheet */}
+        <NewChatSheet
+          open={newChatOpen}
+          chats={chats}
+          onClose={() => setNewChatOpen(false)}
+          onSelectChat={handleOpenChat}
+        />
+
+        {/* Active Call Screen */}
+        <ActiveCallOverlay
+          call={activeCall}
+          onEndCall={() => setActiveCall(null)}
+        />
     </div>
   );
 }

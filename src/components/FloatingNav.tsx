@@ -17,17 +17,17 @@ export function FloatingNav({
   const isChatsActive = activeTab === "chats";
 
   return (
-    <>
+    <div className="pointer-events-none fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30">
       {/* Smooth Dark Gradient Fade into Bottom Navigation */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 inset-x-0 h-32 bg-linear-to-t from-background/95 via-background/70 to-transparent z-20"
+        className="pointer-events-none absolute bottom-0 inset-x-0 h-32 bg-linear-to-t from-background/95 via-background/70 to-transparent"
       />
 
       {/* 5 Separate Floating Bottom Navigation Elements */}
       <nav
         aria-label="Main navigation"
-        className="nav-dock absolute bottom-6 inset-x-3 flex items-center justify-between gap-2 z-30 pointer-events-none"
+        className="nav-dock relative px-3 pt-2 pb-[calc(env(safe-area-inset-bottom)+16px)] flex items-center justify-between gap-2 pointer-events-none"
       >
         {/* 1st: Calls */}
         <button
@@ -146,12 +146,6 @@ export function FloatingNav({
           )}
         </button>
       </nav>
-
-      {/* Android Gesture Navigation Pill (96px x 4px) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 w-24 h-1 rounded-full bg-white/75 z-30"
-      />
-    </>
+    </div>
   );
 }

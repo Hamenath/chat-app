@@ -8,12 +8,14 @@ interface ChatThreadSheetProps {
   chat: ChatItem | null;
   onClose: () => void;
   onSendMessage: (chatId: string, text: string) => void;
+  onStartCall: (type: "voice" | "video") => void;
 }
 
 export function ChatThreadSheet({
   chat,
   onClose,
   onSendMessage,
+  onStartCall,
 }: ChatThreadSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -94,7 +96,7 @@ export function ChatThreadSheet({
       ref={sheetRef}
       role="dialog"
       aria-label={`Conversation with ${chat.name}`}
-      className="absolute inset-0 z-40 bg-background flex flex-col overflow-hidden rounded-none"
+      className="fixed inset-0 z-40 mx-auto w-full max-w-[480px] bg-background flex flex-col overflow-hidden"
     >
       {/* Subtle Ambient Blobs behind Conversation */}
       <div
@@ -106,31 +108,8 @@ export function ChatThreadSheet({
         className="pointer-events-none absolute bottom-16 -left-20 w-72 h-72 rounded-full bg-primary-deep/20 blur-[90px]"
       />
 
-      {/* Android Status Bar + Center Punch-Hole Camera */}
-      <div className="relative z-20 pt-3 px-6 flex items-center justify-between">
-        <span className="font-label text-[14px] font-medium text-on-surface tabular-nums">
-          9:41
-        </span>
-        <div
-          aria-hidden="true"
-          className="w-3.5 h-3.5 rounded-full bg-black ring-1 ring-white/15"
-        />
-        <div
-          className="flex items-center gap-1 text-on-surface"
-          aria-hidden="true"
-        >
-          <span className="material-symbols-outlined text-[16px]">
-            signal_cellular_alt
-          </span>
-          <span className="material-symbols-outlined text-[16px]">wifi</span>
-          <span className="material-symbols-outlined text-[18px]">
-            battery_full
-          </span>
-        </div>
-      </div>
-
-      {/* Floating Glass Chat Header */}
-      <header className="relative z-20 mx-3 mt-2 px-3 py-2.5 rounded-card liquid-glass flex items-center justify-between gap-2">
+      {/* Floating Glass Chat Header with Safe-Area Top */}
+      <header className="relative z-20 mx-3 mt-[calc(env(safe-area-inset-top)+12px)] px-3 py-2.5 rounded-card liquid-glass flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
@@ -171,6 +150,7 @@ export function ChatThreadSheet({
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
+            onClick={() => onStartCall("video")}
             aria-label="Video call"
             className="w-10 h-10 rounded-full hover:bg-white/10 inline-flex items-center justify-center text-on-surface transition-transform active:scale-90"
           >
@@ -180,6 +160,7 @@ export function ChatThreadSheet({
           </button>
           <button
             type="button"
+            onClick={() => onStartCall("voice")}
             aria-label="Voice call"
             className="w-10 h-10 rounded-full hover:bg-white/10 inline-flex items-center justify-center text-on-surface transition-transform active:scale-90"
           >
@@ -222,7 +203,7 @@ export function ChatThreadSheet({
       {/* Liquid Glass Message Composer */}
       <form
         onSubmit={handleSubmit}
-        className="relative z-20 px-3 pb-7 pt-2 flex items-center gap-2"
+        className="relative z-20 px-3 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-2 flex items-center gap-2"
       >
         <div className="flex-1 h-12.5 rounded-full liquid-glass-float px-4 flex items-center gap-2 focus-within:border-primary/60">
           <button
@@ -251,12 +232,6 @@ export function ChatThreadSheet({
           </span>
         </button>
       </form>
-
-      {/* Android Gesture Navigation Pill */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 w-24 h-1 rounded-full bg-white/75 z-30"
-      />
     </div>
   );
 }
