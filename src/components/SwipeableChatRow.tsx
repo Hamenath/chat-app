@@ -212,7 +212,14 @@ export function SwipeableChatRow({
       >
         <Pressable onPress={onPress}>
           <Animated.View style={isTyping ? breathingStyle : undefined}>
-            {isUnread ? (
+            {isTyping ? (
+              <GlassSurface
+                glassEnabled={glassEnabled}
+                style={styles.chatRowTypingGlass}
+              >
+                {rowInner}
+              </GlassSurface>
+            ) : isUnread ? (
               <GlassSurface
                 glassEnabled={glassEnabled}
                 style={styles.chatRowGlass}
@@ -241,6 +248,16 @@ const styles = StyleSheet.create({
     minHeight: 74,
     justifyContent: "center",
     backgroundColor: "#1B2026",
+  },
+  chatRowTypingGlass: {
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    minHeight: 74,
+    justifyContent: "center",
+    backgroundColor: "rgba(0, 210, 106, 0.16)",
+    borderColor: "rgba(0, 210, 106, 0.42)",
+    borderWidth: 1,
   },
   chatRowPlain: {
     borderRadius: 20,
