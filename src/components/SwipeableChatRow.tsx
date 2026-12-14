@@ -1,10 +1,17 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import ReanimatedSwipeable, {
   SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { MaterialIcons } from "@expo/vector-icons";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, {
+  FadeInDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import { ChatItem } from "../data/chats";
 import { GlassSurface } from "./GlassSurface";
 
@@ -33,6 +40,28 @@ export function SwipeableChatRow({
 }: SwipeableChatRowProps) {
   const swipeRef = useRef<SwipeableMethods>(null);
   const isUnread = chat.unreadCount > 0;
+  const isTyping = chat.presenceText === "typing...";
+
+  const breathOpacity = useSharedValue(1);
+
+  useEffect(() => {
+    if (isTyping) {
+      breathOpacity.value = withRepeat(
+        withSequence(
+          withTiming(0.45, { duration: 900 }),
+          withTiming(1, { duration: 900 })
+        ),
+        -1,
+        true
+      );
+    } else {
+      breathOpacity.value = withTiming(1, { duration: 200 });
+    }
+  }, [isTyping, breathOpacity]);
+
+  const breathingStyle = useAnimatedStyle(() => ({
+    opacity: breathOpacity.value,
+  }));
 
   const renderLeftActions = () => (
     <View style={styles.actionsRow}>
@@ -182,16 +211,18 @@ export function SwipeableChatRow({
         overshootRight={false}
       >
         <Pressable onPress={onPress}>
-          {isUnread ? (
-            <GlassSurface
-              glassEnabled={glassEnabled}
-              style={styles.chatRowGlass}
-            >
-              {rowInner}
-            </GlassSurface>
-          ) : (
-            <View style={styles.chatRowPlain}>{rowInner}</View>
-          )}
+          <Animated.View style={isTyping ? breathingStyle : undefined}>
+            {isUnread ? (
+              <GlassSurface
+                glassEnabled={glassEnabled}
+                style={styles.chatRowGlass}
+              >
+                {rowInner}
+              </GlassSurface>
+            ) : (
+              <View style={styles.chatRowPlain}>{rowInner}</View>
+            )}
+          </Animated.View>
         </Pressable>
       </ReanimatedSwipeable>
     </Animated.View>
