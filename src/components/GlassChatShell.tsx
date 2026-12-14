@@ -146,6 +146,11 @@ export function GlassChatShell() {
           style={styles.heroImage}
           resizeMode="cover"
         />
+        <LinearGradient
+          colors={["rgba(8,12,10,0.52)", "rgba(8,12,10,0.18)", "transparent"]}
+          locations={[0, 0.55, 1]}
+          style={styles.heroTopScrim}
+        />
       </View>
 
       <View style={[styles.heroContent, { paddingTop: insets.top + 14 }]}>
@@ -551,6 +556,13 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   heroImage: { width: "100%", height: "100%", opacity: 1 },
+  heroTopScrim: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 150,
+  },
   heroScrim: {
     position: "absolute",
     left: 0,
