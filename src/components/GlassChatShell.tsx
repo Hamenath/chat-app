@@ -552,10 +552,10 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 410,
+    height: 440,
     backgroundColor: "transparent",
   },
-  heroImage: { width: "100%", height: "100%", opacity: 0.25 },
+  heroImage: { width: "100%", height: "100%", opacity: 0.78 },
   heroScrim: {
     position: "absolute",
     left: 0,
@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
     height: 240,
   },
   heroContent: {
-    height: 240,
+    height: 310,
     justifyContent: "space-between",
     paddingHorizontal: 16,
   },
