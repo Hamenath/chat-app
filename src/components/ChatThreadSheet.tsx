@@ -16,11 +16,11 @@ import { MaterialIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, {
+  Easing,
   FadeIn,
   FadeInUp,
   SlideInRight,
   SlideOutRight,
-  interpolateColor,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -116,22 +116,22 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   useEffect(() => {
     if (draft.trim().length === 0) {
       borderProgress.value = withRepeat(
-        withTiming(1, { duration: 3600 }),
+        withTiming(360, { duration: 2400, easing: Easing.linear }),
         -1,
         false
       );
     } else {
-      borderProgress.value = withTiming(0, { duration: 250 });
+      borderProgress.value = withTiming(0, { duration: 200 });
     }
   }, [draft, borderProgress]);
 
-  const runningLightRotateStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${borderProgress.value * 360}deg` }],
-    opacity: draft.trim().length === 0 ? 1 : 0.25,
-  }));
-
   const sendBtnAnimStyle = useAnimatedStyle(() => ({
     transform: [{ scale: sendScale.value }],
+  }));
+
+  const orbitalSpinStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${borderProgress.value}deg` }],
+    opacity: draft.trim().length === 0 ? 1 : 0,
   }));
 
   if (!chat) return null;
@@ -746,30 +746,28 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
           ]}
         >
           <View style={styles.composerOuterWrap}>
-            <View style={styles.composerBorderTrack}>
+            <View style={styles.composerBorderWrap}>
               <Animated.View
                 pointerEvents="none"
-                style={[styles.runningLightRotor, runningLightRotateStyle]}
+                style={[styles.orbitalBeam, orbitalSpinStyle]}
               >
                 <LinearGradient
                   colors={[
+                    "#00D26A",
+                    "#38BDF8",
                     "transparent",
                     "transparent",
-                    "#FF2A5F",
-                    "#8B5CF6",
-                    "#EC4899",
                     "transparent",
                   ]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
-                  style={styles.runningLightGradient}
+                  style={StyleSheet.absoluteFill}
                 />
               </Animated.View>
-              <View style={styles.composerInnerMask}>
-                <GlassSurface
-                  glassEnabled={glassEnabled}
-                  style={styles.composerInputWrap}
-                >
+              <GlassSurface
+                glassEnabled={glassEnabled}
+                style={styles.composerInputWrap}
+              >
               <Pressable
                 onPress={() => {
                   setEmojiOpen(false);
@@ -800,9 +798,8 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                 }
                 placeholderTextColor="rgba(245, 245, 245, 0.65)"
                 style={styles.composerInput}
-                />
-                </GlassSurface>
-              </View>
+              />
+              </GlassSurface>
             </View>
           </View>
 
@@ -1214,36 +1211,19 @@ const styles = StyleSheet.create({
   composerOuterWrap: {
     flex: 1,
     position: "relative",
-    shadowColor: "#EC4899",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.45,
-    shadowRadius: 12,
-    elevation: 8,
   },
-  composerBorderTrack: {
+  composerBorderWrap: {
     borderRadius: 26,
     padding: 2,
     overflow: "hidden",
     backgroundColor: "rgba(255,255,255,0.08)",
   },
-  runningLightRotor: {
+  orbitalBeam: {
     position: "absolute",
     top: -120,
-    left: -40,
-    right: -40,
     bottom: -120,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  runningLightGradient: {
-    width: 340,
-    height: 340,
-    borderRadius: 170,
-  },
-  composerInnerMask: {
-    borderRadius: 24,
-    overflow: "hidden",
-    backgroundColor: "#14181D",
+    left: -60,
+    right: -60,
   },
   composerInputWrap: {
     minHeight: 50,
