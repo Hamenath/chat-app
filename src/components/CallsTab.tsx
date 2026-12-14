@@ -183,7 +183,7 @@ export function CallsTab({ onOpenNewCall }: { onOpenNewCall: () => void }) {
                     <MaterialIcons
                       name={call.type === "video" ? "videocam" : "call"}
                       size={20}
-                      color="#FDE047"
+                      color="#00D68F"
                     />
                   </Pressable>
                 </View>
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     height: 36,
     paddingHorizontal: 16,
     borderRadius: 9999,
-    backgroundColor: "#FDE047",
+    backgroundColor: "#00D68F",
     justifyContent: "center",
   },
   filterPill: {
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 9999,
-    backgroundColor: "#FDE047",
+    backgroundColor: "#00D68F",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 9999,
-    backgroundColor: "#FDE047",
+    backgroundColor: "#00D68F",
   },
   quickPillText: { color: "#0A0A0A", fontSize: 13, fontWeight: "600" },
   quickPillGlass: {

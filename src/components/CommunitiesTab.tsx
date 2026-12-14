@@ -41,7 +41,7 @@ export function CommunitiesTab({ onOpenChat }: CommunitiesTabProps) {
             style={styles.communityHeader}
           >
             <View style={styles.iconBox}>
-              <MaterialIcons name="groups" size={26} color="#FDE047" />
+              <MaterialIcons name="groups" size={26} color="#00D68F" />
             </View>
             <View style={styles.headerBody}>
               <Text style={styles.communityName}>{com.name}</Text>
@@ -67,7 +67,7 @@ export function CommunitiesTab({ onOpenChat }: CommunitiesTabProps) {
                   <MaterialIcons
                     name={grp.isAnnouncement ? "campaign" : "tag"}
                     size={20}
-                    color={grp.isAnnouncement ? "#FDE047" : "#A3A3A3"}
+                    color={grp.isAnnouncement ? "#00D68F" : "#A3A3A3"}
                   />
                   <Text style={styles.groupName}>{grp.name}</Text>
                   {grp.unread > 0 && (
@@ -81,7 +81,7 @@ export function CommunitiesTab({ onOpenChat }: CommunitiesTabProps) {
               {/* Event Scheduler Card */}
               <View style={styles.eventBox}>
                 <View style={styles.eventTop}>
-                  <MaterialIcons name="event" size={18} color="#FDE047" />
+                  <MaterialIcons name="event" size={18} color="#00D68F" />
                   <Text style={styles.eventTitle}>
                     {com.upcomingEvent.title}
                   </Text>
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     minWidth: 20,
     height: 20,
     borderRadius: 9999,
-    backgroundColor: "#FDE047",
+    backgroundColor: "#00D68F",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 6,
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     backgroundColor: "rgba(255,255,255,0.12)",
   },
-  rsvpBtnActive: { backgroundColor: "#FDE047" },
+  rsvpBtnActive: { backgroundColor: "#00D68F" },
   rsvpText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
   rsvpTextActive: { color: "#0A0A0A" },
 });

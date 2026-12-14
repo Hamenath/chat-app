@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   pipAvatar: { width: 32, height: 32, borderRadius: 9999 },
   pipBody: { maxWidth: 110 },
   pipName: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
-  pipTimer: { color: "#FDE047", fontSize: 11 },
+  pipTimer: { color: "#00D68F", fontSize: 11 },
   pipEnd: {
     width: 28,
     height: 28,
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(253, 224, 71, 0.45)",
   },
-  hdBadgeText: { color: "#FDE047", fontSize: 11, fontWeight: "700" },
+  hdBadgeText: { color: "#00D68F", fontSize: 11, fontWeight: "700" },
   keypadBox: { borderRadius: 24, padding: 14, gap: 10 },
   dialedText: {
     color: "#FFFFFF",
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
   },
   keyText: { color: "#FFFFFF", fontSize: 18, fontWeight: "600" },
   callerName: { fontSize: 30, fontWeight: "300", color: "#FFFFFF", marginTop: 8 },
-  callTimer: { fontSize: 16, color: "#FDE047", marginTop: 4 },
+  callTimer: { fontSize: 16, color: "#00D68F", marginTop: 4 },
   avatarWrap: { alignItems: "center", justifyContent: "center" },
   avatarGlow: {
     position: "absolute",
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     backgroundColor: "rgba(255,255,255,0.1)",
   },
-  filterChipActive: { backgroundColor: "#FDE047" },
+  filterChipActive: { backgroundColor: "#00D68F" },
   filterChipText: { color: "#FFFFFF", fontSize: 11, fontWeight: "600" },
   filterChipTextActive: { color: "#0A0A0A" },
   controlsBar: {

@@ -116,7 +116,7 @@ export function SettingsModal({
             <MaterialIcons
               name={editingProfile ? "check" : "edit"}
               size={18}
-              color="#FDE047"
+              color="#00D68F"
             />
           </Pressable>
         </GlassSurface>
@@ -144,7 +144,7 @@ export function SettingsModal({
             <Switch
               value={glassEnabled}
               onValueChange={setGlassEnabled}
-              trackColor={{ false: "rgba(255,255,255,0.2)", true: "#FDE047" }}
+              trackColor={{ false: "rgba(255,255,255,0.2)", true: "#00D68F" }}
               thumbColor="#FFFFFF"
             />
           </View>
@@ -157,7 +157,7 @@ export function SettingsModal({
             <Switch
               value={readReceipts}
               onValueChange={setReadReceipts}
-              trackColor={{ false: "rgba(255,255,255,0.2)", true: "#FDE047" }}
+              trackColor={{ false: "rgba(255,255,255,0.2)", true: "#00D68F" }}
               thumbColor="#FFFFFF"
             />
           </View>
@@ -170,7 +170,7 @@ export function SettingsModal({
             <Switch
               value={enterToSend}
               onValueChange={setEnterToSend}
-              trackColor={{ false: "rgba(255,255,255,0.2)", true: "#FDE047" }}
+              trackColor={{ false: "rgba(255,255,255,0.2)", true: "#00D68F" }}
               thumbColor="#FFFFFF"
             />
           </View>
@@ -183,7 +183,7 @@ export function SettingsModal({
             <Switch
               value={haptics}
               onValueChange={setHaptics}
-              trackColor={{ false: "rgba(255,255,255,0.2)", true: "#FDE047" }}
+              trackColor={{ false: "rgba(255,255,255,0.2)", true: "#00D68F" }}
               thumbColor="#FFFFFF"
             />
           </View>
@@ -198,7 +198,7 @@ export function SettingsModal({
             <Switch
               value={strictSecurityMode}
               onValueChange={setStrictSecurityMode}
-              trackColor={{ false: "rgba(255,255,255,0.2)", true: "#FDE047" }}
+              trackColor={{ false: "rgba(255,255,255,0.2)", true: "#00D68F" }}
               thumbColor="#FFFFFF"
             />
           </View>
@@ -211,7 +211,7 @@ export function SettingsModal({
             <Text style={styles.rowSub}>247 MB used</Text>
           </View>
           <View style={styles.storageBar}>
-            <View style={[styles.storageSeg, { flex: 4, backgroundColor: "#FDE047" }]} />
+            <View style={[styles.storageSeg, { flex: 4, backgroundColor: "#00D68F" }]} />
             <View style={[styles.storageSeg, { flex: 2.5, backgroundColor: "#38BDF8" }]} />
             <View style={[styles.storageSeg, { flex: 1.5, backgroundColor: "#A855F7" }]} />
           </View>
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
     borderBottomWidth: 1,
-    borderBottomColor: "#FDE047",
+    borderBottomColor: "#00D68F",
     paddingVertical: 2,
   },
   editStatusInput: {
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   usernameInput: {
-    color: "#FDE047",
+    color: "#00D68F",
     fontSize: 16,
     fontWeight: "500",
     paddingVertical: 4,

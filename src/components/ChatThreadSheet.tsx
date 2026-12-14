@@ -331,7 +331,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                   name="graphic-eq"
                   size={21}
                   color={
-                    groupVoiceChatName === chat.name ? "#FDE047" : "#F5F5F5"
+                    groupVoiceChatName === chat.name ? "#00D68F" : "#F5F5F5"
                   }
                 />
               </Pressable>
@@ -363,7 +363,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
         {/* Pinned Message Banner */}
         {pinnedMessage && (
           <GlassSurface glassEnabled={glassEnabled} style={styles.pinnedBar}>
-            <MaterialIcons name="push-pin" size={16} color="#FDE047" />
+            <MaterialIcons name="push-pin" size={16} color="#00D68F" />
             <Text style={styles.pinnedText} numberOfLines={1}>
               {pinnedMessage.text}
             </Text>
@@ -529,7 +529,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                         item.viewOnceOpened ? "check-circle-outline" : "looks-one"
                       }
                       size={20}
-                      color={item.viewOnceOpened ? "#A3A3A3" : "#FDE047"}
+                      color={item.viewOnceOpened ? "#A3A3A3" : "#00D68F"}
                     />
                     <Text style={styles.msgText}>
                       {item.viewOnceOpened
@@ -628,7 +628,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
               <ReanimatedSwipeable
                 renderLeftActions={() => (
                   <View style={styles.swipeReplyIcon}>
-                    <MaterialIcons name="reply" size={20} color="#FDE047" />
+                    <MaterialIcons name="reply" size={20} color="#00D68F" />
                   </View>
                 )}
                 onSwipeableOpen={() => {
@@ -677,7 +677,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
         {chat.isGroup && groupVoiceChatName === chat.name && (
           <GlassSurface glassEnabled={glassEnabled} style={styles.voiceHangout}>
             <View style={styles.hangoutLeft}>
-              <MaterialIcons name="graphic-eq" size={20} color="#FDE047" />
+              <MaterialIcons name="graphic-eq" size={20} color="#00D68F" />
               <Text style={styles.hangoutText}>
                 Voice hangout · 3 members active
               </Text>
@@ -723,11 +723,11 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
               { label: "Photo", icon: "photo-library" as const, color: "#38BDF8", onPress: handlePickPhoto },
               { label: "Video", icon: "videocam" as const, color: "#A855F7", onPress: handlePickPhoto },
               { label: "File", icon: "insert-drive-file" as const, color: "#60A5FA", onPress: () => { setAttachOpen(false); sendMessage(chat.id, { sender: "me", type: "text", text: "📄 Design_Spec_v2.pdf" }); } },
-              { label: "Location", icon: "location-on" as const, color: "#FDE047", onPress: () => { setAttachOpen(false); sendMessage(chat.id, { sender: "me", type: "text", text: "📍 San Francisco, CA" }); } },
+              { label: "Location", icon: "location-on" as const, color: "#00D68F", onPress: () => { setAttachOpen(false); sendMessage(chat.id, { sender: "me", type: "text", text: "📍 San Francisco, CA" }); } },
               { label: "Contact", icon: "person" as const, color: "#F59E0B", onPress: () => { setAttachOpen(false); sendMessage(chat.id, { sender: "me", type: "text", text: "👤 Mahsa Nasiri (@mahsa.studio)" }); } },
               { label: "Poll", icon: "poll" as const, color: "#FACC15", onPress: handleSendPoll },
               { label: "Audio", icon: "audiotrack" as const, color: "#EC4899", onPress: () => { setAttachOpen(false); handleSendVoiceNote(); } },
-              { label: viewOnceMode ? "View 1x On" : "View Once", icon: "looks-one" as const, color: viewOnceMode ? "#FDE047" : "#A3A3A3", onPress: () => setViewOnceMode((v) => !v) },
+              { label: viewOnceMode ? "View 1x On" : "View Once", icon: "looks-one" as const, color: viewOnceMode ? "#00D68F" : "#A3A3A3", onPress: () => setViewOnceMode((v) => !v) },
             ].map((tile) => (
               <Pressable key={tile.label} onPress={tile.onPress} style={styles.attachItem}>
                 <View style={styles.attachIconCircle}>
@@ -839,7 +839,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                 <MaterialIcons
                   name="emoji-emotions"
                   size={21}
-                  color={emojiOpen ? "#FDE047" : "#A3A3A3"}
+                  color={emojiOpen ? "#00D68F" : "#A3A3A3"}
                 />
               </Pressable>
               <TextInput
@@ -932,7 +932,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
               }}
               style={styles.menuOption}
             >
-              <MaterialIcons name="push-pin" size={18} color="#FDE047" />
+              <MaterialIcons name="push-pin" size={18} color="#00D68F" />
               <Text style={styles.menuOptionText}>
                 {actionMsg.pinned ? "Unpin" : "Pin to top"}
               </Text>
@@ -1126,13 +1126,13 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 9999,
-    backgroundColor: "#FDE047",
+    backgroundColor: "#00D68F",
     borderWidth: 2,
     borderColor: "#121212",
   },
   titleWrap: { flex: 1 },
   headerName: { color: "#F5F5F5", fontSize: 16, fontWeight: "600" },
-  headerSub: { color: "#FDE047", fontSize: 12, marginTop: 1 },
+  headerSub: { color: "#00D68F", fontSize: 12, marginTop: 1 },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 2 },
   pinnedBar: {
     marginHorizontal: 12,
@@ -1167,11 +1167,11 @@ const styles = StyleSheet.create({
   bubbleInner: { gap: 4 },
   replyQuote: {
     borderLeftWidth: 3,
-    borderLeftColor: "#FDE047",
+    borderLeftColor: "#00D68F",
     paddingLeft: 8,
     marginBottom: 4,
   },
-  replyQuoteSender: { color: "#FDE047", fontSize: 11, fontWeight: "600" },
+  replyQuoteSender: { color: "#00D68F", fontSize: 11, fontWeight: "600" },
   replyQuoteText: { color: "#D4D4D4", fontSize: 12 },
   msgImage: { width: 210, height: 150, borderRadius: 14 },
   msgText: { color: "#F5F5F5", fontSize: 15, lineHeight: 20 },
@@ -1202,7 +1202,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 9999,
-    backgroundColor: "#FDE047",
+    backgroundColor: "#00D68F",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1215,7 +1215,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.16)",
   },
   speedText: { color: "#FFFFFF", fontSize: 11, fontWeight: "600" },
-  transcribeLink: { color: "#FDE047", fontSize: 12, fontWeight: "500" },
+  transcribeLink: { color: "#00D68F", fontSize: 12, fontWeight: "500" },
   pollWrap: { gap: 6, minWidth: 210 },
   pollOption: {
     height: 34,
@@ -1248,7 +1248,7 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     backgroundColor: "rgba(255,255,255,0.14)",
   },
-  rsvpBtnActive: { backgroundColor: "#FDE047" },
+  rsvpBtnActive: { backgroundColor: "#00D68F" },
   rsvpText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
   rsvpTextActive: { color: "#0A0A0A" },
   voiceHangout: {
@@ -1281,7 +1281,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   replyBannerBody: { flex: 1 },
-  replyBannerTitle: { color: "#FDE047", fontSize: 12, fontWeight: "600" },
+  replyBannerTitle: { color: "#00D68F", fontSize: 12, fontWeight: "600" },
   replyBannerText: { color: "#D4D4D4", fontSize: 13 },
   attachTray: {
     marginHorizontal: 12,
@@ -1397,7 +1397,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 9999,
-    backgroundColor: "#FDE047",
+    backgroundColor: "#00D68F",
     alignItems: "center",
     justifyContent: "center",
   },

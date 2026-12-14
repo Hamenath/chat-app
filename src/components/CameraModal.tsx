@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   zoomPill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 9999 },
-  zoomPillActive: { backgroundColor: "#FDE047" },
+  zoomPillActive: { backgroundColor: "#00D68F" },
   zoomText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
   zoomTextActive: { color: "#0A0A0A" },
   thumbStrip: { gap: 8 },

@@ -159,7 +159,7 @@ export function SwipeableChatRow({
             </Text>
           )}
           {chat.isLocked && (
-            <MaterialIcons name="lock" size={14} color="#FDE047" />
+            <MaterialIcons name="lock" size={14} color="#00D68F" />
           )}
           {chat.isMuted && (
             <MaterialIcons name="volume-off" size={14} color="#A3A3A3" />
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 9999,
-    backgroundColor: "#FDE047",
+    backgroundColor: "#00D68F",
     borderWidth: 2,
     borderColor: "#121212",
   },
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     color: "rgba(245, 245, 245, 0.94)",
   },
   chatPreviewTyping: {
-    color: "#FDE047",
+    color: "#00D68F",
     fontWeight: "600",
   },
   chatMetaUnread: {
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   chatTimeUnread: {
-    color: "#FDE047",
+    color: "#00D68F",
     fontSize: 12,
     fontVariant: ["tabular-nums"],
   },
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 9999,
-    backgroundColor: "#FDE047",
+    backgroundColor: "#00D68F",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   pinBtn: {
-    backgroundColor: "#FDE047",
+    backgroundColor: "#00D68F",
   },
   unreadBtn: {
     backgroundColor: "#2563EB",
