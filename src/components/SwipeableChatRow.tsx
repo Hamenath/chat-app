@@ -5,7 +5,6 @@ import ReanimatedSwipeable, {
 } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { MaterialIcons } from "@expo/vector-icons";
 import Animated, {
-  FadeInDown,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -210,16 +209,14 @@ export function SwipeableChatRow({
   );
 
   return (
-    <Animated.View
-      entering={FadeInDown.delay(index * 40).duration(240)}
-      style={styles.chatRowOuter}
-    >
+    <View style={styles.chatRowOuter}>
       <ReanimatedSwipeable
         ref={swipeRef}
         renderLeftActions={renderLeftActions}
         renderRightActions={renderRightActions}
         overshootLeft={false}
         overshootRight={false}
+        containerStyle={styles.swipeContainer}
       >
         <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={320}>
           {isUnread ? (
@@ -234,7 +231,7 @@ export function SwipeableChatRow({
           )}
         </Pressable>
       </ReanimatedSwipeable>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -242,6 +239,11 @@ const styles = StyleSheet.create({
   chatRowOuter: {
     paddingHorizontal: 12,
     marginBottom: 6,
+  },
+  swipeContainer: {
+    backgroundColor: "#121212",
+    borderRadius: 20,
+    overflow: "hidden",
   },
   chatRowGlass: {
     borderRadius: 20,
