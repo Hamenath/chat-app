@@ -32,8 +32,6 @@ export function FloatingNav({
     icon: keyof typeof MaterialIcons.glyphMap;
     badge?: number;
   }[] = [
-    { key: "calls", label: "Calls", icon: "call", badge: missedCallsCount },
-    { key: "communities", label: "Communities", icon: "groups" },
     { key: "chats", label: "Chats", icon: "sms", badge: unreadChatsCount },
     {
       key: "updates",
@@ -41,6 +39,8 @@ export function FloatingNav({
       icon: "donut-large",
       badge: unviewedUpdatesCount,
     },
+    { key: "communities", label: "Communities", icon: "groups" },
+    { key: "calls", label: "Calls", icon: "call", badge: missedCallsCount },
   ];
 
   return (
@@ -54,50 +54,78 @@ export function FloatingNav({
       <Animated.View
         entering={FadeInUp.duration(340).springify()}
         style={[
-          styles.navRow,
+          styles.dockOuter,
           { paddingBottom: Math.max(insets.bottom, 16) },
         ]}
         pointerEvents="box-none"
       >
-        {tabs.map((tab) => {
-          const active = activeTab === tab.key;
-          return (
-            <Pressable
-              key={tab.key}
-              onPress={() => onSelectTab(tab.key)}
-              accessibilityLabel={tab.label}
-              style={({ pressed }) => [
-                styles.navItemWrap,
-                pressed && styles.pressed,
-              ]}
-            >
-              {active ? (
-                <LinearGradient
-                  colors={["#FFE066", "#FFC400", "#B8860B"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.activePill}
-                >
-                  <MaterialIcons name={tab.icon} size={20} color="#090909" />
-                  <Text style={styles.activePillText}>{tab.label}</Text>
-                </LinearGradient>
-              ) : (
-                <GlassSurface
-                  glassEnabled={glassEnabled}
-                  style={styles.circleBtn}
-                >
-                  <MaterialIcons name={tab.icon} size={23} color="#F5F5F5" />
-                </GlassSurface>
-              )}
+        <GlassSurface
+          glassEnabled={glassEnabled}
+          intensity={50}
+          style={styles.dockCapsule}
+        >
+          {tabs.map((tab, idx) => {
+            const active = activeTab === tab.key;
+            const isLast = idx === tabs.length - 1;
 
-              {tab.badge !== undefined && tab.badge > 0 && !active && (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{tab.badge}</Text>
-                </View>
-              )}
-            </Pressable>
-          );
-        })}
+            if (isLast) {
+              return (
+                <Pressable
+                  key={tab.key}
+                  onPress={() => onSelectTab(tab.key)}
+                  accessibilityLabel={tab.label}
+                  style={({ pressed }) => [
+                    styles.goldBoxBtn,
+                    active && styles.goldBoxBtnActive,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <MaterialIcons
+                    name={tab.icon}
+                    size={22}
+                    color={active ? "#FFC400" : "#F5F5F5"}
+                  />
+                  {tab.badge !== undefined && tab.badge > 0 && (
+                    <View style={styles.badge}>
+                      <Text style={styles.badgeText}>{tab.badge}</Text>
+                    </View>
+                  )}
+                </Pressable>
+              );
+            }
+
+            return (
+              <React.Fragment key={tab.key}>
+                <Pressable
+                  onPress={() => onSelectTab(tab.key)}
+                  accessibilityLabel={tab.label}
+                  style={({ pressed }) => [
+                    styles.dockSlot,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <MaterialIcons
+                    name={tab.icon}
+                    size={23}
+                    color={active ? "#F5F5F5" : "#A5A5A5"}
+                  />
+                  <View
+                    style={[
+                      styles.underline,
+                      active ? styles.underlineActive : styles.underlineIdle,
+                    ]}
+                  />
+                  {tab.badge !== undefined && tab.badge > 0 && !active && (
+                    <View style={styles.badge}>
+                      <Text style={styles.badgeText}>{tab.badge}</Text>
+                    </View>
+                  )}
+                </Pressable>
+                {idx < tabs.length - 2 && <View style={styles.divider} />}
+              </React.Fragment>
+            );
+          })}
+        </GlassSurface>
       </Animated.View>
     </View>
   );
@@ -116,59 +144,81 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    height: 128,
+    height: 120,
   },
-  navRow: {
+  dockOuter: {
+    paddingHorizontal: 22,
+    paddingTop: 8,
+    alignItems: "center",
+  },
+  dockCapsule: {
+    width: "100%",
+    height: 64,
+    borderRadius: 22,
+    backgroundColor: "rgba(18, 18, 18, 0.85)",
+    borderColor: "rgba(255, 255, 255, 0.12)",
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
-    paddingTop: 8,
-    gap: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
   },
-  navItemWrap: {
+  dockSlot: {
+    flex: 1,
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
     position: "relative",
+  },
+  divider: {
+    width: 1,
+    height: 26,
+    backgroundColor: "rgba(255, 255, 255, 0.08)",
+  },
+  underline: {
+    width: 22,
+    height: 2.5,
+    borderRadius: 9999,
+  },
+  underlineActive: {
+    backgroundColor: "#FFC400",
+  },
+  underlineIdle: {
+    backgroundColor: "transparent",
+  },
+  goldBoxBtn: {
+    width: 56,
+    height: 50,
+    borderRadius: 16,
+    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    borderWidth: 1.5,
+    borderColor: "rgba(255, 196, 0, 0.75)",
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+  goldBoxBtnActive: {
+    backgroundColor: "rgba(255, 196, 0, 0.14)",
+    borderColor: "#FFC400",
   },
   pressed: {
     transform: [{ scale: 0.94 }],
   },
-  circleBtn: {
-    width: 52,
-    height: 52,
-    borderRadius: 9999,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  activePill: {
-    height: 52,
-    paddingHorizontal: 20,
-    borderRadius: 9999,
-    backgroundColor: "#FFFFFF",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-  },
-  activePillText: {
-    color: "#0A0A0A",
-    fontSize: 13.5,
-    fontWeight: "700",
-  },
   badge: {
     position: "absolute",
-    top: -4,
-    right: -4,
-    minWidth: 20,
-    height: 20,
+    top: 4,
+    right: 10,
+    minWidth: 17,
+    height: 17,
     paddingHorizontal: 4,
     borderRadius: 9999,
-    backgroundColor: "#FDE047",
+    backgroundColor: "#FFC400",
     alignItems: "center",
     justifyContent: "center",
   },
   badgeText: {
-    color: "#0A0A0A",
-    fontSize: 11,
+    color: "#090909",
+    fontSize: 10,
     fontWeight: "700",
     fontVariant: ["tabular-nums"],
   },
