@@ -310,6 +310,10 @@ export function GlassChatShell() {
           data={filteredChats}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
+          windowSize={5}
+          removeClippedSubviews
           ListHeaderComponent={chatsHeader}
           contentContainerStyle={{ paddingBottom: bottomSpacer }}
           ListEmptyComponent={
