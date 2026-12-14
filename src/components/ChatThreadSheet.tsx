@@ -94,7 +94,7 @@ export function ChatThreadSheet({
       ref={sheetRef}
       role="dialog"
       aria-label={`Conversation with ${chat.name}`}
-      className="absolute inset-0 z-40 bg-background flex flex-col overflow-hidden rounded-none sm:rounded-[38px]"
+      className="absolute inset-0 z-40 bg-background flex flex-col overflow-hidden rounded-none"
     >
       {/* Subtle Ambient Blobs behind Conversation */}
       <div

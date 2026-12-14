@@ -181,11 +181,11 @@ export function GlassChatShell() {
         className="pointer-events-none fixed -bottom-35 right-[12%] w-105 h-105 rounded-full bg-indigo-500/10 blur-[140px]"
       />
 
-      {/* Root Mobile Shell (Android Flagship 412 x 915, 9:20 aspect ratio on desktop; full-bleed on mobile) */}
+      {/* Root Mobile Shell (Android Flagship 412 x 915, 9:20 aspect ratio, sharp page edges) */}
       <div
         ref={shellRef}
         data-glass={glassEnabled ? "on" : "off"}
-        className="relative w-full min-h-dvh sm:min-h-0 sm:w-103 sm:h-228.75 shrink-0 mx-auto rounded-none sm:rounded-[38px] bg-background overflow-hidden flex flex-col sm:shadow-[0_28px_80px_rgba(0,0,0,0.75)] sm:ring-1 sm:ring-white/10"
+        className="relative w-full min-h-dvh sm:min-h-0 sm:w-103 sm:h-228.75 shrink-0 mx-auto rounded-none bg-background overflow-hidden flex flex-col sm:shadow-[0_28px_80px_rgba(0,0,0,0.75)] sm:ring-1 sm:ring-white/10"
       >
         {/* Scrollable Viewport Area */}
         <div className="flex-1 overflow-y-auto no-scrollbar pb-24 relative">
