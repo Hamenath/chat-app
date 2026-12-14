@@ -32,6 +32,8 @@ export function FloatingNav({
     icon: keyof typeof MaterialIcons.glyphMap;
     badge?: number;
   }[] = [
+    { key: "calls", label: "Calls", icon: "call", badge: missedCallsCount },
+    { key: "communities", label: "Communities", icon: "groups" },
     { key: "chats", label: "Chats", icon: "sms", badge: unreadChatsCount },
     {
       key: "updates",
@@ -39,8 +41,6 @@ export function FloatingNav({
       icon: "donut-large",
       badge: unviewedUpdatesCount,
     },
-    { key: "communities", label: "Communities", icon: "groups" },
-    { key: "calls", label: "Calls", icon: "call", badge: missedCallsCount },
   ];
 
   return (
