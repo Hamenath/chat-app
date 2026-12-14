@@ -112,6 +112,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   const [wallpaperThemeIdx, setWallpaperThemeIdx] = useState(0);
   const [simTyping, setSimTyping] = useState(false);
   const [lightboxUri, setLightboxUri] = useState<string | null>(null);
+  const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
 
   const WALLPAPER_GLOWS = [
     ["rgba(253, 224, 71, 0.22)", "rgba(56, 189, 248, 0.16)"],
@@ -402,14 +403,30 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
             const bubbleContent = (
               <View style={styles.bubbleInner}>
                 {item.replyTo && (
-                  <View style={styles.replyQuote}>
+                  <Pressable
+                    onPress={() => {
+                      const idx = chat.messages.findIndex(
+                        (m) => m.id === item.replyTo?.messageId
+                      );
+                      if (idx >= 0) {
+                        listRef.current?.scrollToIndex({
+                          index: idx,
+                          animated: true,
+                          viewPosition: 0.5,
+                        });
+                        setHighlightedMsgId(item.replyTo?.messageId ?? null);
+                        setTimeout(() => setHighlightedMsgId(null), 1400);
+                      }
+                    }}
+                    style={styles.replyQuote}
+                  >
                     <Text style={styles.replyQuoteSender}>
                       {item.replyTo.senderName}
                     </Text>
                     <Text style={styles.replyQuoteText} numberOfLines={1}>
                       {item.replyTo.text}
                     </Text>
-                  </View>
+                  </Pressable>
                 )}
 
                 {item.type === "image" && item.imageUri && (
