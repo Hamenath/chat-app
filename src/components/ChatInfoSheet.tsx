@@ -80,7 +80,7 @@ export function ChatInfoSheet({
         <GlassSurface glassEnabled={glassEnabled} style={styles.card}>
           <View style={styles.rowBetween}>
             <View style={styles.rowLeft}>
-              <MaterialIcons name="photo-library" size={20} color="#00D26A" />
+              <MaterialIcons name="photo-library" size={20} color="#FDE047" />
               <Text style={styles.rowLabel}>Media, Links & Docs</Text>
             </View>
             <Text style={styles.rowValue}>{mediaCount} items</Text>
@@ -104,7 +104,7 @@ export function ChatInfoSheet({
             <Switch
               value={Boolean(chat.isLocked)}
               onValueChange={() => onToggleLock(chat.id)}
-              trackColor={{ false: "rgba(255,255,255,0.2)", true: "#00D26A" }}
+              trackColor={{ false: "rgba(255,255,255,0.2)", true: "#FDE047" }}
               thumbColor="#FFFFFF"
             />
           </View>
@@ -117,7 +117,7 @@ export function ChatInfoSheet({
             <Switch
               value={Boolean(chat.isMuted)}
               onValueChange={() => onToggleMute(chat.id)}
-              trackColor={{ false: "rgba(255,255,255,0.2)", true: "#00D26A" }}
+              trackColor={{ false: "rgba(255,255,255,0.2)", true: "#FDE047" }}
               thumbColor="#FFFFFF"
             />
           </View>
@@ -125,7 +125,7 @@ export function ChatInfoSheet({
 
         <GlassSurface glassEnabled={glassEnabled} style={styles.card}>
           <View style={styles.rowLeft}>
-            <MaterialIcons name="timer" size={20} color="#00D26A" />
+            <MaterialIcons name="timer" size={20} color="#FDE047" />
             <Text style={styles.rowLabel}>Disappearing Messages</Text>
           </View>
           <View style={styles.timerRow}>
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   sub: {
-    color: "#00D26A",
+    color: "#FDE047",
     fontSize: 14,
   },
   bio: {
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   timerPillActive: {
-    backgroundColor: "#00D26A",
+    backgroundColor: "#FDE047",
   },
   timerText: {
     color: "#F5F5F5",

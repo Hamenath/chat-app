@@ -433,7 +433,7 @@ export function GlassChatShell() {
                 }}
                 style={styles.menuItem}
               >
-                <MaterialIcons name="chat" size={20} color="#00D26A" />
+                <MaterialIcons name="chat" size={20} color="#FDE047" />
                 <Text style={styles.menuItemText}>Open Chat</Text>
               </Pressable>
               <Pressable
@@ -491,7 +491,7 @@ export function GlassChatShell() {
             style={[styles.menuCard, { top: insets.top + 68 }]}
           >
             <Pressable onPress={pickCoverImage} style={styles.menuItem}>
-              <MaterialIcons name="photo-library" size={20} color="#00D26A" />
+              <MaterialIcons name="photo-library" size={20} color="#FDE047" />
               <Text style={styles.menuItemText}>Change cover photo</Text>
             </Pressable>
             <Pressable
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
     height: 40,
     paddingHorizontal: 14,
     borderRadius: 9999,
-    backgroundColor: "#00D26A",
+    backgroundColor: "#FDE047",
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
@@ -620,7 +620,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   filterText: { color: "#F5F5F5", fontSize: 14 },
-  filterCount: { color: "#00D26A", fontSize: 14, fontWeight: "500" },
+  filterCount: { color: "#FDE047", fontSize: 14, fontWeight: "500" },
   filterAddBtn: {
     width: 40,
     height: 40,
@@ -655,7 +655,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 9999,
-    backgroundColor: "#00D26A",
+    backgroundColor: "#FDE047",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -733,7 +733,7 @@ const styles = StyleSheet.create({
   peekAvatar: { width: 46, height: 46, borderRadius: 9999 },
   peekHeaderText: { flex: 1 },
   peekName: { color: "#F5F5F5", fontSize: 17, fontWeight: "600" },
-  peekSub: { color: "#00D26A", fontSize: 12.5, marginTop: 1 },
+  peekSub: { color: "#FDE047", fontSize: 12.5, marginTop: 1 },
   peekMessages: { gap: 6 },
   peekBubble: {
     maxWidth: "85%",
@@ -747,7 +747,7 @@ const styles = StyleSheet.create({
   },
   peekBubbleMe: {
     alignSelf: "flex-end",
-    backgroundColor: "rgba(0, 210, 106, 0.28)",
+    backgroundColor: "rgba(253, 224, 71, 0.28)",
   },
   peekBubbleText: { color: "#F5F5F5", fontSize: 13.5 },
   peekActions: {

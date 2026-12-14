@@ -102,7 +102,7 @@ export function NewChatSheet({
                 glassEnabled={glassEnabled}
                 style={styles.quickPill}
               >
-                <MaterialIcons name={q.icon} size={16} color="#00D26A" />
+                <MaterialIcons name={q.icon} size={16} color="#FDE047" />
                 <Text style={styles.quickLabel}>{q.label}</Text>
               </GlassSurface>
             ))}

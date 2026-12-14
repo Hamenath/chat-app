@@ -41,7 +41,7 @@ export function CommunitiesTab({ onOpenChat }: CommunitiesTabProps) {
             style={styles.communityHeader}
           >
             <View style={styles.iconBox}>
-              <MaterialIcons name="groups" size={26} color="#00D26A" />
+              <MaterialIcons name="groups" size={26} color="#FDE047" />
             </View>
             <View style={styles.headerBody}>
               <Text style={styles.communityName}>{com.name}</Text>
@@ -67,7 +67,7 @@ export function CommunitiesTab({ onOpenChat }: CommunitiesTabProps) {
                   <MaterialIcons
                     name={grp.isAnnouncement ? "campaign" : "tag"}
                     size={20}
-                    color={grp.isAnnouncement ? "#00D26A" : "#A3A3A3"}
+                    color={grp.isAnnouncement ? "#FDE047" : "#A3A3A3"}
                   />
                   <Text style={styles.groupName}>{grp.name}</Text>
                   {grp.unread > 0 && (
@@ -81,7 +81,7 @@ export function CommunitiesTab({ onOpenChat }: CommunitiesTabProps) {
               {/* Event Scheduler Card */}
               <View style={styles.eventBox}>
                 <View style={styles.eventTop}>
-                  <MaterialIcons name="event" size={18} color="#00D26A" />
+                  <MaterialIcons name="event" size={18} color="#FDE047" />
                   <Text style={styles.eventTitle}>
                     {com.upcomingEvent.title}
                   </Text>
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 16,
-    backgroundColor: "rgba(0, 210, 106, 0.16)",
+    backgroundColor: "rgba(253, 224, 71, 0.16)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     minWidth: 20,
     height: 20,
     borderRadius: 9999,
-    backgroundColor: "#00D26A",
+    backgroundColor: "#FDE047",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 6,
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     backgroundColor: "rgba(255,255,255,0.12)",
   },
-  rsvpBtnActive: { backgroundColor: "#00D26A" },
+  rsvpBtnActive: { backgroundColor: "#FDE047" },
   rsvpText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
   rsvpTextActive: { color: "#0A0A0A" },
 });

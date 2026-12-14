@@ -106,7 +106,7 @@ export function ProfileModal({
               <React.Fragment key={item.label}>
                 {idx > 0 && <View style={styles.divider} />}
                 <Pressable onPress={item.onPress} style={styles.actionRow}>
-                  <MaterialIcons name={item.icon} size={20} color="#00D26A" />
+                  <MaterialIcons name={item.icon} size={20} color="#FDE047" />
                   <Text style={styles.actionText}>{item.label}</Text>
                   <MaterialIcons
                     name="chevron-right"
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   name: { color: "#F5F5F5", fontSize: 26, fontWeight: "600", marginTop: 6 },
-  username: { color: "#00D26A", fontSize: 14 },
+  username: { color: "#FDE047", fontSize: 14 },
   statsRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 10,
     borderRadius: 9999,
-    backgroundColor: "#00D26A",
+    backgroundColor: "#FDE047",
   },
   qrCloseText: { color: "#0A0A0A", fontSize: 14, fontWeight: "700" },
 });

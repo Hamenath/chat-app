@@ -78,7 +78,7 @@ export function UpdatesTab() {
             style={styles.storyItem}
           >
             <GlassSurface glassEnabled={glassEnabled} style={styles.addRing}>
-              <MaterialIcons name="add" size={26} color="#00D26A" />
+              <MaterialIcons name="add" size={26} color="#FDE047" />
             </GlassSurface>
             <Text style={styles.storyName} numberOfLines={1}>
               Add Status
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
     padding: 2.5,
     borderWidth: 2,
   },
-  storyRingUnread: { borderColor: "#00D26A" },
+  storyRingUnread: { borderColor: "#FDE047" },
   storyRingViewed: { borderColor: "rgba(255,255,255,0.25)" },
   storyAvatar: { width: "100%", height: "100%", borderRadius: 9999 },
   storyName: { color: "#F5F5F5", fontSize: 12 },
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 9999,
-    backgroundColor: "#00D26A",
+    backgroundColor: "#FDE047",
   },
   followingBtn: { backgroundColor: "rgba(255,255,255,0.14)" },
   followText: { color: "#0A0A0A", fontSize: 12, fontWeight: "700" },
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     backgroundColor: "rgba(255,255,255,0.08)",
   },
-  reactionChipActive: { backgroundColor: "rgba(0,210,106,0.28)" },
+  reactionChipActive: { backgroundColor: "rgba(253, 224, 71,0.28)" },
   reactionChipText: { color: "#F5F5F5", fontSize: 12 },
   storyModal: {
     position: "absolute",
@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 9999,
-    backgroundColor: "#00D26A",
+    backgroundColor: "#FDE047",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -441,7 +441,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 9999,
-    backgroundColor: "#00D26A",
+    backgroundColor: "#FDE047",
     alignItems: "center",
     justifyContent: "center",
   },
