@@ -32,10 +32,33 @@ interface ChatThreadSheetProps {
 }
 
 const QUICK_REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "👍"];
-const IOS_EMOJIS = [
-  "😀", "😂", "🥹", "😍", "🥰", "😘", "😎", "🤩",
-  "🥳", "😭", "😮", "🤔", "🤗", "🙏", "👍", "👏",
-  "🔥", "✨", "❤️", "🩵", "💜", "💯", "🎉", "🚀",
+const APPLE_EMOJI_BASE =
+  "https://cdn.jsdelivr.net/npm/emoji-datasource-apple@15.1.2/img/apple/64";
+const IOS_EMOJIS: { char: string; code: string }[] = [
+  { char: "😀", code: "1f600" },
+  { char: "😂", code: "1f602" },
+  { char: "🥹", code: "1f979" },
+  { char: "😍", code: "1f60d" },
+  { char: "🥰", code: "1f970" },
+  { char: "😘", code: "1f618" },
+  { char: "😎", code: "1f60e" },
+  { char: "🤩", code: "1f929" },
+  { char: "🥳", code: "1f973" },
+  { char: "😭", code: "1f62d" },
+  { char: "😮", code: "1f62e" },
+  { char: "🤔", code: "1f914" },
+  { char: "🤗", code: "1f917" },
+  { char: "🙏", code: "1f64f" },
+  { char: "👍", code: "1f44d" },
+  { char: "👏", code: "1f44f" },
+  { char: "🔥", code: "1f525" },
+  { char: "✨", code: "2728" },
+  { char: "❤️", code: "2764-fe0f" },
+  { char: "🩵", code: "1fa75" },
+  { char: "💜", code: "1f49c" },
+  { char: "💯", code: "1f4af" },
+  { char: "🎉", code: "1f389" },
+  { char: "🚀", code: "1f680" },
 ];
 
 export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
@@ -618,17 +641,20 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
           </GlassSurface>
         )}
 
-        {/* iOS Emoji Picker Tray */}
+        {/* Apple iOS Emoji Picker Tray */}
         {emojiOpen && (
           <GlassSurface glassEnabled={glassEnabled} style={styles.emojiTray}>
             <View style={styles.emojiGrid}>
               {IOS_EMOJIS.map((em) => (
                 <Pressable
-                  key={em}
-                  onPress={() => setDraft((prev) => `${prev}${em}`)}
+                  key={em.code}
+                  onPress={() => setDraft((prev) => `${prev}${em.char}`)}
                   style={styles.emojiCell}
                 >
-                  <Text style={styles.emojiCellText}>{em}</Text>
+                  <Image
+                    source={{ uri: `${APPLE_EMOJI_BASE}/${em.code}.png` }}
+                    style={styles.appleEmojiImg}
+                  />
                 </Pressable>
               ))}
             </View>
@@ -1050,6 +1076,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   emojiCellText: { fontSize: 22 },
+  appleEmojiImg: { width: 26, height: 26 },
   composerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
