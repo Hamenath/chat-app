@@ -76,7 +76,7 @@ export const INITIAL_STATUSES: StatusStory[] = [
     viewed: true,
     kind: "text",
     text: "Matcha run anyone? 🍵",
-    bgColor: "#128C7E",
+    bgColor: "#087F5B",
     reactions: [],
   },
 ];

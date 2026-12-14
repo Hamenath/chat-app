@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#7C3AED",
   },
   archiveBtn: {
-    backgroundColor: "#128C7E",
+    backgroundColor: "#087F5B",
   },
   swipeBtnText: {
     color: "#FFFFFF",

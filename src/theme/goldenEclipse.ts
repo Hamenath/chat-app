@@ -1,26 +1,31 @@
-export const GOLDEN_ECLIPSE = {
+export const EMERALD_FLOW = {
   // Backgrounds
-  bgMain: "#080808",
-  bgSecondary: "#101010",
+  bgMain: "#080C0A",
+  bgSecondary: "#101713",
   glassSurface: "rgba(255, 255, 255, 0.055)",
   elevatedSurface: "rgba(255, 255, 255, 0.085)",
-  solidFallback: "#141414",
+  solidFallback: "#101713",
 
-  // Primary Green
-  gold: "#00D26A",
-  champagne: "#86EFAC",
-  deepAmber: "#128C7E",
+  // Primary Emerald
+  gold: "#00D68F",
+  primary: "#00D68F",
+  brightMint: "#8CF5C5",
+  champagne: "#B7F7D8",
+  deepAmber: "#087F5B",
+  deepEmerald: "#087F5B",
 
   // Typography
-  textPrimary: "#F8F7F2",
-  textSecondary: "#A6A39A",
-  textMuted: "#777777",
-  onGold: "#080808",
+  textPrimary: "#F5F8F6",
+  textSecondary: "#A3AEA7",
+  textMuted: "#747F78",
+  onGold: "#080C0A",
+  onPrimary: "#080C0A",
 
   // Borders
   glassBorder: "rgba(255, 255, 255, 0.10)",
-  goldenBorder: "rgba(0, 210, 106, 0.35)",
-  goldenSoft: "rgba(0, 210, 106, 0.14)",
+  goldenBorder: "rgba(0, 214, 143, 0.30)",
+  emeraldBorder: "rgba(0, 214, 143, 0.30)",
+  goldenSoft: "rgba(0, 214, 143, 0.14)",
 
   // Semantic
   danger: "#FF4D5E",
@@ -31,4 +36,5 @@ export const GOLDEN_ECLIPSE = {
   motion: { fast: 150, normal: 240, slow: 340 },
 } as const;
 
-export type GoldenEclipseTheme = typeof GOLDEN_ECLIPSE;
+export const GOLDEN_ECLIPSE = EMERALD_FLOW;
+export type GoldenEclipseTheme = typeof EMERALD_FLOW;

@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.055)",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.12)",
-    borderTopColor: "rgba(0, 210, 106, 0.25)",
+    borderTopColor: "rgba(0, 214, 143, 0.25)",
   },
   solidFallback: {
     overflow: "hidden",

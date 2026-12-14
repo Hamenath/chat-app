@@ -15,7 +15,7 @@ import { useAppState } from "../context/AppStateContext";
 import { StatusStory } from "../data/updates";
 import { GlassSurface } from "./GlassSurface";
 
-const STATUS_COLORS = ["#1B3A5C", "#128C7E", "#7C3AED", "#991B1B"];
+const STATUS_COLORS = ["#1B3A5C", "#087F5B", "#7C3AED", "#991B1B"];
 
 export function UpdatesTab() {
   const insets = useSafeAreaInsets();

@@ -110,7 +110,7 @@ export function FloatingNav({
             <MaterialIcons
               name="call"
               size={22}
-              color={callsActive ? "#00D26A" : "#F8F7F2"}
+              color={callsActive ? "#00D68F" : "#F8F7F2"}
             />
             {missedCallsCount > 0 && !callsActive && (
               <View style={styles.callsBadge}>
@@ -190,8 +190,8 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   callsCircleActive: {
-    backgroundColor: "rgba(0, 210, 106, 0.18)",
-    borderColor: "#00D26A",
+    backgroundColor: "rgba(0, 214, 143, 0.18)",
+    borderColor: "#00D68F",
   },
   pressed: {
     transform: [{ scale: 0.95 }],
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     height: 16,
     paddingHorizontal: 4,
     borderRadius: 9999,
-    backgroundColor: "#00D26A",
+    backgroundColor: "#00D68F",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
     height: 16,
     paddingHorizontal: 4,
     borderRadius: 9999,
-    backgroundColor: "#00D26A",
+    backgroundColor: "#00D68F",
     alignItems: "center",
     justifyContent: "center",
   },
