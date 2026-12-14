@@ -278,20 +278,23 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
         style={styles.flex1}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {/* Static Side Ambient Glow on Chat Wallpaper */}
-        <View
-          pointerEvents="none"
-          style={[
-            styles.wallpaperOrbTop,
-            { backgroundColor: WALLPAPER_GLOWS[wallpaperThemeIdx][0] },
-          ]}
+        {/* Stationary Blurred Golden Eclipse Wallpaper */}
+        <Image
+          source={require("../../assets/golden-eclipse-bg.jpg")}
+          style={StyleSheet.absoluteFill}
+          blurRadius={18}
+          resizeMode="cover"
         />
-        <View
-          pointerEvents="none"
-          style={[
-            styles.wallpaperOrbBottom,
-            { backgroundColor: WALLPAPER_GLOWS[wallpaperThemeIdx][1] },
+        <LinearGradient
+          colors={[
+            "rgba(9,9,9,0.58)",
+            "rgba(9,9,9,0.78)",
+            "rgba(9,9,9,0.92)",
+            "#090909",
           ]}
+          locations={[0, 0.35, 0.7, 1]}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
         />
         {/* Floating Glass Header */}
         <GlassSurface
@@ -1072,17 +1075,6 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                 style={styles.sideMenuItem}
               >
                 <Text style={styles.sideMenuText}>Disappearing messages</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  setWallpaperThemeIdx(
-                    (i) => (i + 1) % WALLPAPER_GLOWS.length
-                  );
-                  setHeaderMenuOpen(false);
-                }}
-                style={styles.sideMenuItem}
-              >
-                <Text style={styles.sideMenuText}>Chat theme</Text>
               </Pressable>
             </GlassSurface>
           </Animated.View>
