@@ -16,11 +16,11 @@ import { MaterialIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, {
+  Easing,
   FadeIn,
   FadeInUp,
   SlideInRight,
   SlideOutRight,
-  interpolateColor,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -110,44 +110,23 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [viewOnceViewer, setViewOnceViewer] = useState<MessageItem | null>(null);
 
-  const borderProgress = useSharedValue(0);
+  const borderAngle = useSharedValue(0);
   const sendScale = useSharedValue(1);
 
   useEffect(() => {
-    if (draft.trim().length === 0) {
-      borderProgress.value = withRepeat(
-        withTiming(1, { duration: 3600 }),
-        -1,
-        false
-      );
-    } else {
-      borderProgress.value = withTiming(0, { duration: 250 });
-    }
-  }, [draft, borderProgress]);
+    borderAngle.value = withRepeat(
+      withTiming(360, { duration: 2400, easing: Easing.linear }),
+      -1,
+      false
+    );
+  }, [borderAngle]);
 
-  const runningBorderStyle = useAnimatedStyle(() => ({
-    borderColor:
-      draft.trim().length === 0
-        ? interpolateColor(
-            borderProgress.value,
-            [0, 0.25, 0.5, 0.75, 1],
-            ["#00D26A", "#38BDF8", "#A855F7", "#EC4899", "#00D26A"]
-          )
-        : "rgba(0, 210, 106, 0.55)",
-    borderWidth: 1.5,
+  const rotatingBeamStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${borderAngle.value}deg` }],
   }));
 
   const sendBtnAnimStyle = useAnimatedStyle(() => ({
     transform: [{ scale: sendScale.value }],
-  }));
-
-  const runningGlowStyle = useAnimatedStyle(() => ({
-    opacity: draft.trim().length === 0 ? 1 : 0.25,
-    transform: [
-      {
-        translateX: -180 + borderProgress.value * 440,
-      },
-    ],
   }));
 
   if (!chat) return null;
@@ -762,26 +741,27 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
           ]}
         >
           <View style={styles.composerOuterWrap}>
-            <View style={styles.composerBorderTrack} pointerEvents="none">
-              <Animated.View style={[styles.composerBeamWrap, runningGlowStyle]}>
+            <View style={styles.composerBorderWrap}>
+              <Animated.View
+                pointerEvents="none"
+                style={[styles.rotatingBeamWrap, rotatingBeamStyle]}
+              >
                 <LinearGradient
                   colors={[
                     "transparent",
-                    "rgba(0, 210, 106, 0.95)",
-                    "rgba(56, 189, 248, 0.95)",
                     "transparent",
+                    "rgba(56, 189, 248, 0.65)",
+                    "#00D26A",
                   ]}
                   start={{ x: 0, y: 0.5 }}
                   end={{ x: 1, y: 0.5 }}
-                  style={styles.composerBeamGradient}
+                  style={styles.rotatingBeam}
                 />
               </Animated.View>
-            </View>
-            <View style={styles.composerBorderWrap}>
-            <GlassSurface
-              glassEnabled={glassEnabled}
-              style={styles.composerInputWrap}
-            >
+              <GlassSurface
+                glassEnabled={glassEnabled}
+                style={styles.composerInputWrap}
+              >
               <Pressable
                 onPress={() => {
                   setEmojiOpen(false);
@@ -1225,37 +1205,30 @@ const styles = StyleSheet.create({
   composerOuterWrap: {
     flex: 1,
     position: "relative",
-    padding: 2,
-    borderRadius: 27,
-    overflow: "hidden",
-  },
-  composerBorderTrack: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    borderRadius: 27,
-    backgroundColor: "rgba(255, 255, 255, 0.12)",
-  },
-  composerBeamWrap: {
-    width: 160,
-    height: "100%",
-  },
-  composerBeamGradient: {
-    width: "100%",
-    height: "100%",
   },
   composerBorderWrap: {
-    borderRadius: 25,
+    borderRadius: 26,
+    padding: 1.5,
     overflow: "hidden",
-    backgroundColor: "#121212",
+    backgroundColor: "rgba(255,255,255,0.08)",
+  },
+  rotatingBeamWrap: {
+    position: "absolute",
+    width: 460,
+    height: 460,
+    top: -205,
+    left: -60,
+  },
+  rotatingBeam: {
+    width: "100%",
+    height: "100%",
   },
   composerInputWrap: {
     minHeight: 50,
     maxHeight: 110,
-    borderRadius: 25,
+    borderRadius: 24.5,
     borderWidth: 0,
+    backgroundColor: "#14181D",
     paddingHorizontal: 14,
     paddingVertical: 10,
     flexDirection: "row",
