@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   FlatList,
   Image,
@@ -20,6 +20,13 @@ import Animated, {
   FadeInUp,
   SlideInRight,
   SlideOutRight,
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChatItem, MessageItem, ReplyPreview } from "../data/chats";
@@ -103,6 +110,37 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [viewOnceViewer, setViewOnceViewer] = useState<MessageItem | null>(null);
 
+  const borderProgress = useSharedValue(0);
+  const sendScale = useSharedValue(1);
+
+  useEffect(() => {
+    if (draft.trim().length === 0) {
+      borderProgress.value = withRepeat(
+        withTiming(1, { duration: 3600 }),
+        -1,
+        false
+      );
+    } else {
+      borderProgress.value = withTiming(0, { duration: 250 });
+    }
+  }, [draft, borderProgress]);
+
+  const runningBorderStyle = useAnimatedStyle(() => ({
+    borderColor:
+      draft.trim().length === 0
+        ? interpolateColor(
+            borderProgress.value,
+            [0, 0.25, 0.5, 0.75, 1],
+            ["#00D26A", "#38BDF8", "#A855F7", "#EC4899", "#00D26A"]
+          )
+        : "rgba(0, 210, 106, 0.55)",
+    borderWidth: 1.5,
+  }));
+
+  const sendBtnAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: sendScale.value }],
+  }));
+
   if (!chat) return null;
 
   const pinnedMessage = chat.messages.find((m) => m.pinned);
@@ -110,6 +148,11 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   const handleSend = () => {
     const trimmed = draft.trim();
     if (!trimmed) return;
+    sendScale.value = withSequence(
+      withTiming(0.82, { duration: 80 }),
+      withSpring(1.08, { damping: 10, stiffness: 260 }),
+      withTiming(1, { duration: 100 })
+    );
     if (editingMsgId) {
       editMessage(chat.id, editingMsgId, trimmed);
       setEditingMsgId(null);
@@ -208,7 +251,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
     >
       <KeyboardAvoidingView
         style={styles.flex1}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         {/* Floating Glass Header */}
         <GlassSurface
@@ -709,54 +752,58 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
             { paddingBottom: Math.max(insets.bottom, 16) },
           ]}
         >
-          <GlassSurface
-            glassEnabled={glassEnabled}
-            style={styles.composerInputWrap}
-          >
-            <Pressable
-              onPress={() => {
-                setEmojiOpen(false);
-                setAttachOpen((v) => !v);
-              }}
+          <Animated.View style={[styles.composerBorderWrap, runningBorderStyle]}>
+            <GlassSurface
+              glassEnabled={glassEnabled}
+              style={styles.composerInputWrap}
             >
-              <MaterialIcons name="add" size={22} color="#A3A3A3" />
-            </Pressable>
+              <Pressable
+                onPress={() => {
+                  setEmojiOpen(false);
+                  setAttachOpen((v) => !v);
+                }}
+              >
+                <MaterialIcons name="add" size={22} color="#A3A3A3" />
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setAttachOpen(false);
+                  setEmojiOpen((v) => !v);
+                }}
+                accessibilityLabel="Open iOS emoji picker"
+              >
+                <MaterialIcons
+                  name="emoji-emotions"
+                  size={21}
+                  color={emojiOpen ? "#00D26A" : "#A3A3A3"}
+                />
+              </Pressable>
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                multiline
+                placeholder={
+                  isRecording ? "Recording voice note..." : "Message..."
+                }
+                placeholderTextColor="rgba(245, 245, 245, 0.65)"
+                style={styles.composerInput}
+              />
+            </GlassSurface>
+          </Animated.View>
+
+          <Animated.View style={sendBtnAnimStyle}>
             <Pressable
-              onPress={() => {
-                setAttachOpen(false);
-                setEmojiOpen((v) => !v);
-              }}
-              accessibilityLabel="Open iOS emoji picker"
+              onPress={draft.trim() ? handleSend : handleSendVoiceNote}
+              onLongPress={() => setIsRecording(true)}
+              style={styles.sendBtn}
             >
               <MaterialIcons
-                name="emoji-emotions"
-                size={21}
-                color={emojiOpen ? "#00D26A" : "#A3A3A3"}
+                name={draft.trim() ? "send" : isRecording ? "stop" : "mic"}
+                size={22}
+                color="#0A0A0A"
               />
             </Pressable>
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              multiline
-              placeholder={
-                isRecording ? "Recording voice note..." : "Message..."
-              }
-              placeholderTextColor="rgba(245, 245, 245, 0.65)"
-              style={styles.composerInput}
-            />
-          </GlassSurface>
-
-          <Pressable
-            onPress={draft.trim() ? handleSend : handleSendVoiceNote}
-            onLongPress={() => setIsRecording(true)}
-            style={styles.sendBtn}
-          >
-            <MaterialIcons
-              name={draft.trim() ? "send" : isRecording ? "stop" : "mic"}
-              size={22}
-              color="#0A0A0A"
-            />
-          </Pressable>
+          </Animated.View>
         </View>
       </KeyboardAvoidingView>
 
@@ -1149,11 +1196,16 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     gap: 8,
   },
-  composerInputWrap: {
+  composerBorderWrap: {
     flex: 1,
+    borderRadius: 25,
+    overflow: "hidden",
+  },
+  composerInputWrap: {
     minHeight: 50,
     maxHeight: 110,
     borderRadius: 25,
+    borderWidth: 0,
     paddingHorizontal: 14,
     paddingVertical: 10,
     flexDirection: "row",
