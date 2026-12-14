@@ -283,28 +283,6 @@ export function GlassChatShell() {
 
   return (
     <View style={styles.root}>
-      {/* Stationary Cinematic Golden Eclipse Wallpaper */}
-      <Image
-        source={
-          coverUri
-            ? { uri: coverUri }
-            : require("../../assets/golden-eclipse-bg.jpg")
-        }
-        style={StyleSheet.absoluteFill}
-        blurRadius={18}
-        resizeMode="cover"
-      />
-      <LinearGradient
-        colors={[
-          "rgba(9,9,9,0.58)",
-          "rgba(9,9,9,0.78)",
-          "rgba(9,9,9,0.92)",
-          "#090909",
-        ]}
-        locations={[0, 0.35, 0.7, 1]}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      />
       {activeTab === "chats" && (
         <FlatList
           data={filteredChats}

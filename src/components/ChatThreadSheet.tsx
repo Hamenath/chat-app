@@ -279,24 +279,6 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
         style={styles.flex1}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {/* Stationary Blurred Golden Eclipse Wallpaper */}
-        <Image
-          source={require("../../assets/golden-eclipse-bg.jpg")}
-          style={StyleSheet.absoluteFill}
-          blurRadius={18}
-          resizeMode="cover"
-        />
-        <LinearGradient
-          colors={[
-            "rgba(9,9,9,0.58)",
-            "rgba(9,9,9,0.78)",
-            "rgba(9,9,9,0.92)",
-            "#090909",
-          ]}
-          locations={[0, 0.35, 0.7, 1]}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        />
         {/* Floating Glass Header */}
         <GlassSurface
           glassEnabled={glassEnabled}
