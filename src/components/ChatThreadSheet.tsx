@@ -25,6 +25,11 @@ import { ChatItem, MessageItem, ReplyPreview } from "../data/chats";
 import { useAppState } from "../context/AppStateContext";
 import { GlassSurface } from "./GlassSurface";
 import { ChatInfoSheet } from "./ChatInfoSheet";
+import {
+  APPLE_EMOJI_LIST,
+  AppleEmojiIcon,
+  AppleEmojiText,
+} from "./AppleEmojiText";
 
 interface ChatThreadSheetProps {
   chat: ChatItem | null;
@@ -483,14 +488,14 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                 )}
 
                 {item.type === "text" && (
-                  <Text
+                  <AppleEmojiText
+                    text={item.text}
+                    emojiSize={19}
                     style={[
                       styles.msgText,
                       item.deletedForEveryone && styles.deletedText,
                     ]}
-                  >
-                    {item.text}
-                  </Text>
+                  />
                 )}
 
                 <View style={styles.msgFooter}>
@@ -510,9 +515,9 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
 
                 {item.reactions && item.reactions.length > 0 && (
                   <View style={styles.reactionsPill}>
-                    <Text style={styles.reactionsText}>
-                      {item.reactions.join(" ")}
-                    </Text>
+                    {item.reactions.map((em, rIdx) => (
+                      <AppleEmojiIcon key={`${em}-${rIdx}`} emoji={em} size={14} />
+                    ))}
                   </View>
                 )}
               </View>
@@ -645,16 +650,13 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
         {emojiOpen && (
           <GlassSurface glassEnabled={glassEnabled} style={styles.emojiTray}>
             <View style={styles.emojiGrid}>
-              {IOS_EMOJIS.map((em) => (
+              {APPLE_EMOJI_LIST.slice(0, 24).map((em) => (
                 <Pressable
                   key={em.code}
                   onPress={() => setDraft((prev) => `${prev}${em.char}`)}
                   style={styles.emojiCell}
                 >
-                  <Image
-                    source={{ uri: `${APPLE_EMOJI_BASE}/${em.code}.png` }}
-                    style={styles.appleEmojiImg}
-                  />
+                  <AppleEmojiIcon emoji={em.char} size={26} />
                 </Pressable>
               ))}
             </View>
@@ -741,7 +743,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                   }}
                   style={styles.emojiBtn}
                 >
-                  <Text style={styles.emojiText}>{emoji}</Text>
+                  <AppleEmojiIcon emoji={emoji} size={24} />
                 </Pressable>
               ))}
             </View>
@@ -953,10 +955,13 @@ const styles = StyleSheet.create({
   msgTime: { color: "rgba(255,255,255,0.75)", fontSize: 11 },
   reactionsPill: {
     alignSelf: "flex-end",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
     backgroundColor: "rgba(0,0,0,0.45)",
     borderRadius: 9999,
     paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingVertical: 3,
   },
   reactionsText: { fontSize: 12 },
   voiceWrap: { gap: 6, minWidth: 200 },

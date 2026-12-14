@@ -14,6 +14,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { ChatItem } from "../data/chats";
 import { GlassSurface } from "./GlassSurface";
+import { AppleEmojiText } from "./AppleEmojiText";
 
 interface SwipeableChatRowProps {
   chat: ChatItem;
@@ -166,20 +167,22 @@ export function SwipeableChatRow({
           )}
         </View>
         <Animated.View style={isTyping ? breathingStyle : undefined}>
-          <Text
+          <AppleEmojiText
+            text={
+              isTyping
+                ? "typing..."
+                : chat.presenceText === "recording audio..."
+                  ? "recording audio..."
+                  : chat.preview
+            }
+            emojiSize={15}
             style={[
               styles.chatPreview,
               isUnread && styles.chatPreviewUnread,
               isTyping && styles.chatPreviewTyping,
             ]}
             numberOfLines={1}
-          >
-            {isTyping
-              ? "typing..."
-              : chat.presenceText === "recording audio..."
-                ? "recording audio..."
-                : chat.preview}
-          </Text>
+          />
         </Animated.View>
       </View>
 
