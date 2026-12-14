@@ -46,7 +46,7 @@ export function FloatingNav({
   return (
     <View style={styles.wrapper} pointerEvents="box-none">
       <LinearGradient
-        colors={["transparent", "rgba(18,18,18,0.72)", "rgba(18,18,18,0.96)"]}
+        colors={["transparent", "rgba(9,9,9,0.78)", "rgba(9,9,9,0.97)"]}
         style={styles.bottomGradient}
         pointerEvents="none"
       />
@@ -72,10 +72,15 @@ export function FloatingNav({
               ]}
             >
               {active ? (
-                <View style={styles.activePill}>
-                  <MaterialIcons name={tab.icon} size={20} color="#0A0A0A" />
+                <LinearGradient
+                  colors={["#FFE066", "#FFC400", "#B8860B"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.activePill}
+                >
+                  <MaterialIcons name={tab.icon} size={20} color="#090909" />
                   <Text style={styles.activePillText}>{tab.label}</Text>
-                </View>
+                </LinearGradient>
               ) : (
                 <GlassSurface
                   glassEnabled={glassEnabled}

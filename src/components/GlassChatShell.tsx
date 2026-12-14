@@ -180,41 +180,51 @@ export function GlassChatShell() {
             <Pressable
               onPress={() => setNewChatOpen(true)}
               accessibilityLabel="New chat"
-              style={styles.topWhiteCircle}
+              style={styles.topGoldCircle}
             >
-              <MaterialIcons name="add" size={24} color="#0A0A0A" />
+              <MaterialIcons name="add" size={24} color="#090909" />
             </Pressable>
           </View>
         </View>
 
         <View style={styles.titleBlock}>
-          <Text style={styles.displayTitle}>
-            {isSecretUnlocked ? "Locked Chats" : "Chats"}
-          </Text>
+          <View style={styles.titleRow}>
+            <Text style={styles.displayTitle}>
+              {isSecretUnlocked ? "Locked Chats" : "Chats"}
+            </Text>
+            <View style={styles.goldDot} />
+          </View>
           <Text style={styles.subtitle}>
-            {isSecretUnlocked
-              ? "Unlocked via Secret Code"
-              : totalUnread > 0 && firstUnreadChat
-                ? `${totalUnread} unread from ${firstUnreadChat.name}`
-                : "All caught up · Type 1234 for Locked"}
+            {isSecretUnlocked ? (
+              "Unlocked via Secret Code"
+            ) : totalUnread > 0 && firstUnreadChat ? (
+              `${totalUnread} unread from ${firstUnreadChat.name}`
+            ) : (
+              <>
+                All caught up · Type{" "}
+                <Text style={styles.secretHighlight}>1234</Text> for Locked
+              </>
+            )}
           </Text>
         </View>
       </View>
 
       <View style={styles.controlsBlock}>
         <GlassSurface glassEnabled={glassEnabled} style={styles.searchBar}>
-          <MaterialIcons name="search" size={22} color="#D4D4D4" />
+          <MaterialIcons name="search" size={20} color="#FFC400" />
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder="Search or enter Secret Code (1234)"
-            placeholderTextColor="rgba(245, 245, 245, 0.72)"
+            placeholderTextColor="#A5A5A5"
             style={styles.searchInput}
           />
-          {searchQuery.length > 0 && (
+          {searchQuery.length > 0 ? (
             <Pressable onPress={() => setSearchQuery("")}>
-              <MaterialIcons name="close" size={18} color="#A3A3A3" />
+              <MaterialIcons name="close" size={18} color="#A5A5A5" />
             </Pressable>
+          ) : (
+            <MaterialIcons name="lock-outline" size={18} color="#FFC400" />
           )}
         </GlassSurface>
 
@@ -273,6 +283,28 @@ export function GlassChatShell() {
 
   return (
     <View style={styles.root}>
+      {/* Stationary Cinematic Golden Eclipse Wallpaper */}
+      <Image
+        source={
+          coverUri
+            ? { uri: coverUri }
+            : require("../../assets/golden-eclipse-bg.jpg")
+        }
+        style={StyleSheet.absoluteFill}
+        blurRadius={18}
+        resizeMode="cover"
+      />
+      <LinearGradient
+        colors={[
+          "rgba(9,9,9,0.58)",
+          "rgba(9,9,9,0.78)",
+          "rgba(9,9,9,0.92)",
+          "#090909",
+        ]}
+        locations={[0, 0.35, 0.7, 1]}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
       {activeTab === "chats" && (
         <FlatList
           data={filteredChats}
@@ -532,16 +564,16 @@ export function GlassChatShell() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#121212" },
+  root: { flex: 1, backgroundColor: "#090909" },
   heroBackdrop: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
     height: 410,
-    backgroundColor: "#262626",
+    backgroundColor: "transparent",
   },
-  heroImage: { width: "100%", height: "100%" },
+  heroImage: { width: "100%", height: "100%", opacity: 0.25 },
   heroScrim: {
     position: "absolute",
     left: 0,
@@ -550,7 +582,7 @@ const styles = StyleSheet.create({
     height: 240,
   },
   heroContent: {
-    height: 280,
+    height: 240,
     justifyContent: "space-between",
     paddingHorizontal: 16,
   },
@@ -567,15 +599,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  topWhiteCircle: {
+  topGoldCircle: {
     width: 48,
     height: 48,
     borderRadius: 9999,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#FFC400",
     alignItems: "center",
     justifyContent: "center",
   },
   titleBlock: { paddingBottom: 12 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  goldDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 9999,
+    backgroundColor: "#FFC400",
+    marginTop: 8,
+  },
+  secretHighlight: { color: "#FFC400", fontWeight: "700" },
   displayTitle: {
     color: "#F5F5F5",
     fontSize: 42,
@@ -583,7 +624,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     fontWeight: "200",
   },
-  subtitle: { color: "#E5E5E5", fontSize: 16, lineHeight: 22, marginTop: 4 },
+  subtitle: { color: "#A5A5A5", fontSize: 15, lineHeight: 22, marginTop: 4 },
   controlsBlock: { paddingHorizontal: 12, gap: 12, marginBottom: 8 },
   searchBar: {
     height: 52,
