@@ -119,22 +119,6 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
 
   const borderProgress = useSharedValue(0);
   const sendScale = useSharedValue(1);
-  const wallpaperGlow = useSharedValue(0.2);
-
-  useEffect(() => {
-    wallpaperGlow.value = withRepeat(
-      withSequence(
-        withTiming(0.55, { duration: 2800 }),
-        withTiming(0.2, { duration: 2800 })
-      ),
-      -1,
-      true
-    );
-  }, [wallpaperGlow]);
-
-  const wallpaperGlowStyle = useAnimatedStyle(() => ({
-    opacity: wallpaperGlow.value,
-  }));
 
   useEffect(() => {
     if (draft.trim().length === 0) {
@@ -269,21 +253,19 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
         style={styles.flex1}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {/* Background Fade Light Glow Effect on Chat Wallpaper */}
-        <Animated.View
+        {/* Static Side Ambient Glow on Chat Wallpaper */}
+        <View
           pointerEvents="none"
           style={[
             styles.wallpaperOrbTop,
             { backgroundColor: WALLPAPER_GLOWS[wallpaperThemeIdx][0] },
-            wallpaperGlowStyle,
           ]}
         />
-        <Animated.View
+        <View
           pointerEvents="none"
           style={[
             styles.wallpaperOrbBottom,
             { backgroundColor: WALLPAPER_GLOWS[wallpaperThemeIdx][1] },
-            wallpaperGlowStyle,
           ]}
         />
         {/* Floating Glass Header */}
