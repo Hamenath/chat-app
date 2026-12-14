@@ -201,8 +201,8 @@ export function GlassChatShell() {
               `${totalUnread} unread from ${firstUnreadChat.name}`
             ) : (
               <>
-                All caught up · Type{" "}
-                <Text style={styles.secretHighlight}>1234</Text> for Locked
+                All caught up · Enter{" "}
+                <Text style={styles.secretHighlight}>Secret Code</Text> for Locked
               </>
             )}
           </Text>
@@ -215,7 +215,7 @@ export function GlassChatShell() {
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Search or enter Secret Code (1234)"
+            placeholder="Search or enter Secret Code"
             placeholderTextColor="#A5A5A5"
             style={styles.searchInput}
           />
