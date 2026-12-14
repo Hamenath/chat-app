@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { MaterialIcons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
 import Animated, {
   FadeInUp,
   SlideInRight,
@@ -50,6 +51,19 @@ export function ChatThreadSheet({
     setTimeout(() => {
       listRef.current?.scrollToEnd({ animated: true });
     }, 60);
+  };
+
+  const handlePickAttachment = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      quality: 0.85,
+    });
+    if (!result.canceled && result.assets[0]?.uri) {
+      onSendMessage(chat.id, "📷 Photo");
+      setTimeout(() => {
+        listRef.current?.scrollToEnd({ animated: true });
+      }, 60);
+    }
   };
 
   return (
@@ -178,7 +192,12 @@ export function ChatThreadSheet({
             glassEnabled={glassEnabled}
             style={styles.composerInputWrap}
           >
-            <MaterialIcons name="add" size={22} color="#A3A3A3" />
+            <Pressable
+              onPress={handlePickAttachment}
+              accessibilityLabel="Add photo from gallery"
+            >
+              <MaterialIcons name="add" size={22} color="#A3A3A3" />
+            </Pressable>
             <TextInput
               value={draft}
               onChangeText={setDraft}

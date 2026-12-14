@@ -12,7 +12,8 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { MaterialIcons } from "@expo/vector-icons";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import * as ImagePicker from "expo-image-picker";
+import Animated, { FadeIn, FadeInDown, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ChatItem,
@@ -39,7 +40,27 @@ export function GlassChatShell() {
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
   const [glassEnabled, setGlassEnabled] = useState(true);
   const [newChatOpen, setNewChatOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [coverUri, setCoverUri] = useState(HERO_PORTRAIT_URL);
   const [activeCall, setActiveCall] = useState<ActiveCallTarget | null>(null);
+
+  const pickCoverImage = async () => {
+    setMenuOpen(false);
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [16, 10],
+      quality: 0.9,
+    });
+    if (!result.canceled && result.assets[0]?.uri) {
+      setCoverUri(result.assets[0].uri);
+    }
+  };
+
+  const handleMarkAllRead = () => {
+    setChats((prev) => prev.map((c) => ({ ...c, unreadCount: 0 })));
+    setMenuOpen(false);
+  };
 
   const totalUnread = useMemo(
     () => chats.reduce((acc, c) => acc + c.unreadCount, 0),
@@ -109,7 +130,7 @@ export function GlassChatShell() {
       {/* Full-Bleed Hero Portrait */}
       <View style={styles.heroBackdrop} pointerEvents="none">
         <Image
-          source={{ uri: HERO_PORTRAIT_URL }}
+          source={{ uri: coverUri }}
           style={styles.heroImage}
           resizeMode="cover"
         />
@@ -124,7 +145,7 @@ export function GlassChatShell() {
       <View style={[styles.heroContent, { paddingTop: insets.top + 14 }]}>
         <View style={styles.topBar}>
           <Pressable
-            onPress={() => setActiveTab("settings")}
+            onPress={() => setMenuOpen((v) => !v)}
             accessibilityLabel="More options"
           >
             <GlassSurface glassEnabled={glassEnabled} style={styles.topCircle}>
@@ -133,7 +154,10 @@ export function GlassChatShell() {
           </Pressable>
 
           <View style={styles.topBarRight}>
-            <Pressable accessibilityLabel="Open camera">
+            <Pressable
+              onPress={pickCoverImage}
+              accessibilityLabel="Change cover photo from gallery"
+            >
               <GlassSurface
                 glassEnabled={glassEnabled}
                 style={styles.topCircle}
@@ -212,7 +236,10 @@ export function GlassChatShell() {
             );
           })}
 
-          <Pressable accessibilityLabel="Add filter">
+          <Pressable
+            onPress={() => setNewChatOpen(true)}
+            accessibilityLabel="New chat or filter"
+          >
             <GlassSurface
               glassEnabled={glassEnabled}
               style={styles.filterAddBtn}
@@ -510,6 +537,53 @@ export function GlassChatShell() {
         onEndCall={() => setActiveCall(null)}
         glassEnabled={glassEnabled}
       />
+
+      {menuOpen && (
+        <Animated.View
+          entering={FadeIn.duration(150)}
+          exiting={FadeOut.duration(120)}
+          style={styles.menuBackdrop}
+        >
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setMenuOpen(false)}
+          />
+          <GlassSurface
+            glassEnabled={glassEnabled}
+            intensity={55}
+            style={[styles.menuCard, { top: insets.top + 68 }]}
+          >
+            <Pressable onPress={pickCoverImage} style={styles.menuItem}>
+              <MaterialIcons name="photo-library" size={20} color="#00D26A" />
+              <Text style={styles.menuItemText}>Change cover photo</Text>
+            </Pressable>
+            <Pressable onPress={handleMarkAllRead} style={styles.menuItem}>
+              <MaterialIcons name="done-all" size={20} color="#F5F5F5" />
+              <Text style={styles.menuItemText}>Mark all as read</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setCoverUri(HERO_PORTRAIT_URL);
+                setMenuOpen(false);
+              }}
+              style={styles.menuItem}
+            >
+              <MaterialIcons name="refresh" size={20} color="#F5F5F5" />
+              <Text style={styles.menuItemText}>Reset cover photo</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setMenuOpen(false);
+                setActiveTab("settings");
+              }}
+              style={styles.menuItem}
+            >
+              <MaterialIcons name="settings" size={20} color="#F5F5F5" />
+              <Text style={styles.menuItemText}>Settings</Text>
+            </Pressable>
+          </GlassSurface>
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -854,5 +928,33 @@ const styles = StyleSheet.create({
   profileStatus: {
     color: "#00D26A",
     fontSize: 14,
+  },
+  menuBackdrop: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 50,
+  },
+  menuCard: {
+    position: "absolute",
+    left: 16,
+    width: 224,
+    borderRadius: 20,
+    backgroundColor: "rgba(20, 26, 32, 0.92)",
+    paddingVertical: 6,
+  },
+  menuItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  menuItemText: {
+    color: "#F5F5F5",
+    fontSize: 15,
+    fontWeight: "500",
   },
 });
