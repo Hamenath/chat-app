@@ -108,9 +108,33 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   const [transcribedIds, setTranscribedIds] = useState<Record<string, boolean>>({});
   const [isRecording, setIsRecording] = useState(false);
   const [viewOnceViewer, setViewOnceViewer] = useState<MessageItem | null>(null);
+  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
+  const [wallpaperThemeIdx, setWallpaperThemeIdx] = useState(0);
+
+  const WALLPAPER_GLOWS = [
+    ["rgba(0, 210, 106, 0.22)", "rgba(56, 189, 248, 0.16)"],
+    ["rgba(168, 85, 247, 0.22)", "rgba(236, 72, 153, 0.16)"],
+    ["rgba(18, 140, 126, 0.24)", "rgba(0, 210, 106, 0.18)"],
+  ];
 
   const borderProgress = useSharedValue(0);
   const sendScale = useSharedValue(1);
+  const wallpaperGlow = useSharedValue(0.2);
+
+  useEffect(() => {
+    wallpaperGlow.value = withRepeat(
+      withSequence(
+        withTiming(0.55, { duration: 2800 }),
+        withTiming(0.2, { duration: 2800 })
+      ),
+      -1,
+      true
+    );
+  }, [wallpaperGlow]);
+
+  const wallpaperGlowStyle = useAnimatedStyle(() => ({
+    opacity: wallpaperGlow.value,
+  }));
 
   useEffect(() => {
     if (draft.trim().length === 0) {
@@ -245,6 +269,23 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
         style={styles.flex1}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
+        {/* Background Fade Light Glow Effect on Chat Wallpaper */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.wallpaperOrbTop,
+            { backgroundColor: WALLPAPER_GLOWS[wallpaperThemeIdx][0] },
+            wallpaperGlowStyle,
+          ]}
+        />
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.wallpaperOrbBottom,
+            { backgroundColor: WALLPAPER_GLOWS[wallpaperThemeIdx][1] },
+            wallpaperGlowStyle,
+          ]}
+        />
         {/* Floating Glass Header */}
         <GlassSurface
           glassEnabled={glassEnabled}
@@ -311,6 +352,13 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
               style={styles.iconBtn}
             >
               <MaterialIcons name="call" size={20} color="#F5F5F5" />
+            </Pressable>
+            <Pressable
+              onPress={() => setHeaderMenuOpen((v) => !v)}
+              accessibilityLabel="More chat options"
+              style={styles.iconBtn}
+            >
+              <MaterialIcons name="more-vert" size={22} color="#F5F5F5" />
             </Pressable>
           </View>
         </GlassSurface>
@@ -943,6 +991,81 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
         onToggleMute={toggleChatMute}
         onSetDisappearing={setDisappearingTimer}
       />
+
+      {/* Right-Side 3-Dots Pop-Out Menu */}
+      {headerMenuOpen && (
+        <Animated.View
+          entering={FadeIn.duration(140)}
+          style={styles.sideMenuBackdrop}
+        >
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setHeaderMenuOpen(false)}
+          />
+          <Animated.View
+            entering={SlideInRight.duration(220).springify()}
+            style={[styles.sideMenuWrap, { top: insets.top + 66 }]}
+          >
+            <GlassSurface
+              glassEnabled={glassEnabled}
+              intensity={60}
+              style={styles.sideMenuCard}
+            >
+              <Pressable
+                onPress={() => {
+                  setHeaderMenuOpen(false);
+                  setInfoOpen(true);
+                }}
+                style={styles.sideMenuItem}
+              >
+                <Text style={styles.sideMenuText}>
+                  {chat.isGroup ? "Group info" : "View contact"}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setHeaderMenuOpen(false);
+                  setInfoOpen(true);
+                }}
+                style={styles.sideMenuItem}
+              >
+                <Text style={styles.sideMenuText}>Media, links and docs</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  toggleChatMute(chat.id);
+                  setHeaderMenuOpen(false);
+                }}
+                style={styles.sideMenuItem}
+              >
+                <Text style={styles.sideMenuText}>
+                  {chat.isMuted ? "Unmute notifications" : "Mute notifications"}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setHeaderMenuOpen(false);
+                  setInfoOpen(true);
+                }}
+                style={styles.sideMenuItem}
+              >
+                <Text style={styles.sideMenuText}>Disappearing messages</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setWallpaperThemeIdx(
+                    (i) => (i + 1) % WALLPAPER_GLOWS.length
+                  );
+                  setHeaderMenuOpen(false);
+                }}
+                style={styles.sideMenuItem}
+              >
+                <Text style={styles.sideMenuText}>Chat theme</Text>
+              </Pressable>
+            </GlassSurface>
+          </Animated.View>
+        </Animated.View>
+      )}
     </Animated.View>
   );
 }
@@ -1304,4 +1427,47 @@ const styles = StyleSheet.create({
   viewOnceClose: { position: "absolute", top: 48, right: 20, zIndex: 2 },
   viewOnceImage: { width: "100%", height: "80%" },
   viewOnceText: { color: "#FFFFFF", fontSize: 18 },
+  wallpaperOrbTop: {
+    position: "absolute",
+    top: 80,
+    right: -60,
+    width: 260,
+    height: 260,
+    borderRadius: 9999,
+  },
+  wallpaperOrbBottom: {
+    position: "absolute",
+    bottom: 90,
+    left: -70,
+    width: 280,
+    height: 280,
+    borderRadius: 9999,
+  },
+  sideMenuBackdrop: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 58,
+  },
+  sideMenuWrap: {
+    position: "absolute",
+    right: 12,
+    width: 220,
+  },
+  sideMenuCard: {
+    borderRadius: 20,
+    backgroundColor: "rgba(22, 26, 31, 0.95)",
+    paddingVertical: 6,
+  },
+  sideMenuItem: {
+    paddingHorizontal: 18,
+    paddingVertical: 13,
+  },
+  sideMenuText: {
+    color: "#F5F5F5",
+    fontSize: 15.5,
+    fontWeight: "400",
+  },
 });
