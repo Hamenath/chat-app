@@ -147,10 +147,10 @@ export function FloatingNav({
         </button>
       </nav>
 
-      {/* White iOS Home Indicator Bar (134px x 5px) */}
+      {/* Android Gesture Navigation Pill (96px x 4px) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 w-33.5 h-1.25 rounded-full bg-white/90 z-30"
+        className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 w-24 h-1 rounded-full bg-white/75 z-30"
       />
     </>
   );

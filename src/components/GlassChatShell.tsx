@@ -170,8 +170,8 @@ export function GlassChatShell() {
   const missedCallsCount = calls.filter((c) => c.missed).length;
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center sm:py-6 sm:px-4 relative overflow-hidden bg-[#07090C]">
-      {/* Subtle Ambient Atmospheric Glow Behind iPhone Frame */}
+    <div className="min-h-dvh w-full flex items-center justify-center sm:py-6 sm:px-4 relative overflow-hidden bg-[#07090C]">
+      {/* Subtle Ambient Atmospheric Glow Behind Android Frame */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed -top-30 left-[15%] w-95 h-95 rounded-full bg-primary/10 blur-[130px]"
@@ -181,22 +181,22 @@ export function GlassChatShell() {
         className="pointer-events-none fixed -bottom-35 right-[12%] w-105 h-105 rounded-full bg-indigo-500/10 blur-[140px]"
       />
 
-      {/* Root Mobile Shell (iPhone 15/16 Pro: 393 x 852, 48px rounded corners) */}
+      {/* Root Mobile Shell (Android Flagship 412 x 915, 9:20 aspect ratio on desktop; full-bleed on mobile) */}
       <div
         ref={shellRef}
         data-glass={glassEnabled ? "on" : "off"}
-        className="relative w-98.25 h-213 shrink-0 mx-auto rounded-[48px] bg-background overflow-hidden flex flex-col shadow-[0_28px_80px_rgba(0,0,0,0.75)] ring-1 ring-white/10"
+        className="relative w-full min-h-dvh sm:min-h-0 sm:w-103 sm:h-228.75 shrink-0 mx-auto rounded-none sm:rounded-[38px] bg-background overflow-hidden flex flex-col sm:shadow-[0_28px_80px_rgba(0,0,0,0.75)] sm:ring-1 sm:ring-white/10"
       >
         {/* Scrollable Viewport Area */}
         <div className="flex-1 overflow-y-auto no-scrollbar pb-24 relative">
           {activeTab === "chats" && (
             <div className="relative min-h-full">
               {/* Seamless Hero Portrait Background (top 38%+ fading smoothly behind search bar & pills) */}
-              <div className="pointer-events-none absolute top-0 inset-x-0 h-107.5 overflow-hidden bg-neutral-300 z-0">
+              <div className="pointer-events-none absolute top-0 inset-x-0 h-112 overflow-hidden bg-neutral-300 z-0">
                 <img
                   src={HERO_PORTRAIT_URL}
                   alt="Editorial portrait header"
-                  className="hero-portrait absolute inset-x-0 top-6 w-full h-[calc(100%-24px)] object-cover object-top scale-[1.45] origin-[50%_14%]"
+                  className="hero-portrait absolute inset-x-0 top-4 w-full h-[calc(100%-16px)] object-cover object-top scale-[1.45] origin-[50%_14%]"
                 />
                 {/* Seamless Multi-Stop Dark Gradient Scrim Fading into #121212 Behind Search Bar */}
                 <div
@@ -206,15 +206,15 @@ export function GlassChatShell() {
               </div>
 
               {/* Top Hero Header Content */}
-              <header className="relative z-10 h-72 w-full flex flex-col justify-between">
-                {/* Status Bar + Dynamic Island */}
+              <header className="relative z-10 h-76 w-full flex flex-col justify-between">
+                {/* Android Status Bar + Center Punch-Hole Camera */}
                 <div className="pt-3 px-6 flex items-center justify-between">
                   <span className="font-label text-[14px] font-medium text-on-white-pill tabular-nums">
                     9:41
                   </span>
                   <div
                     aria-hidden="true"
-                    className="w-32 h-9 rounded-full bg-black"
+                    className="w-3.5 h-3.5 rounded-full bg-black ring-1 ring-white/15"
                   />
                   <div
                     className="flex items-center gap-1 text-on-white-pill"
@@ -479,14 +479,14 @@ export function GlassChatShell() {
           {/* Secondary Tabs (Calls / Communities / Settings / Profile) */}
           {activeTab !== "chats" && (
             <div ref={tabContentRef} className="flex flex-col min-h-full">
-              {/* Status Bar + Dynamic Island */}
+              {/* Android Status Bar + Center Punch-Hole Camera */}
               <div className="pt-3 px-6 flex items-center justify-between">
                 <span className="font-label text-[14px] font-medium text-on-surface tabular-nums">
                   9:41
                 </span>
                 <div
                   aria-hidden="true"
-                  className="w-32 h-9 rounded-full bg-black"
+                  className="w-3.5 h-3.5 rounded-full bg-black ring-1 ring-white/15"
                 />
                 <div
                   className="flex items-center gap-1 text-on-surface"

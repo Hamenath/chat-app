@@ -94,7 +94,7 @@ export function ChatThreadSheet({
       ref={sheetRef}
       role="dialog"
       aria-label={`Conversation with ${chat.name}`}
-      className="absolute inset-0 z-40 bg-background flex flex-col overflow-hidden rounded-[48px]"
+      className="absolute inset-0 z-40 bg-background flex flex-col overflow-hidden rounded-none sm:rounded-[38px]"
     >
       {/* Subtle Ambient Blobs behind Conversation */}
       <div
@@ -106,12 +106,15 @@ export function ChatThreadSheet({
         className="pointer-events-none absolute bottom-16 -left-20 w-72 h-72 rounded-full bg-primary-deep/20 blur-[90px]"
       />
 
-      {/* Status Bar + Dynamic Island */}
+      {/* Android Status Bar + Center Punch-Hole Camera */}
       <div className="relative z-20 pt-3 px-6 flex items-center justify-between">
         <span className="font-label text-[14px] font-medium text-on-surface tabular-nums">
           9:41
         </span>
-        <div aria-hidden="true" className="w-32 h-9 rounded-full bg-black" />
+        <div
+          aria-hidden="true"
+          className="w-3.5 h-3.5 rounded-full bg-black ring-1 ring-white/15"
+        />
         <div
           className="flex items-center gap-1 text-on-surface"
           aria-hidden="true"
@@ -136,7 +139,7 @@ export function ChatThreadSheet({
             className="w-10 h-10 rounded-full hover:bg-white/10 inline-flex items-center justify-center text-on-surface transition-transform active:scale-90 shrink-0"
           >
             <span className="material-symbols-outlined text-[22px]">
-              arrow_back_ios_new
+              arrow_back
             </span>
           </button>
 
@@ -249,10 +252,10 @@ export function ChatThreadSheet({
         </button>
       </form>
 
-      {/* Home Indicator */}
+      {/* Android Gesture Navigation Pill */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 w-33.5 h-1.25 rounded-full bg-white/90 z-30"
+        className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 w-24 h-1 rounded-full bg-white/75 z-30"
       />
     </div>
   );

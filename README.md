@@ -1,6 +1,6 @@
 # GlassChat — Editorial Liquid Glass Messaging UI
 
-> An iOS 15/16 Pro (`393 × 852`) dark-mode **Liquid Glass** messaging interface built with **Next.js 16 (App Router)**, **Tailwind CSS v4**, and **GSAP** — pairing an editorial portrait hero, frosted refraction surfaces, and fluid micro-interactions.
+> An Android flagship (`412 × 915`, `9:20` aspect ratio & full-bleed responsive mobile) dark-mode **Liquid Glass** messaging interface built with **Next.js 16 (App Router)**, **Tailwind CSS v4**, and **GSAP** — pairing an editorial portrait hero, frosted refraction surfaces, and fluid micro-interactions.
 
 ![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=next.js)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss)
@@ -19,7 +19,7 @@
 
 ## Key Highlights
 
-- **iPhone 15/16 Pro Shell (`393 × 852`, `48px` radius):** Includes a Dynamic Island, status bar, and `134 × 5 px` iOS home indicator.
+- **Android Flagship Shell (`412 × 915`, `9:20` aspect ratio, `38px` radius):** Responsive full-bleed on mobile devices, with an Android center punch-hole camera, status bar, and gesture navigation pill.
 - **Seamless Editorial Hero:** Top `430px` portrait header with a multi-stop `#121212` gradient scrim that fades smoothly behind the frosted-glass search bar and filter pills.
 - **Liquid Glass Surfaces:** Translucent `backdrop-filter: blur(26px) saturate(180%)` layers with specular inner rim highlights and a solid `#141A20` low-performance fallback toggle in **Settings**.
 - **GSAP Motion Choreography:**
