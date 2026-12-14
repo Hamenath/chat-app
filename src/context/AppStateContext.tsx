@@ -61,6 +61,7 @@ interface AppStateContextValue {
   markViewOnceOpened: (chatId: string, messageId: string) => void;
   rsvpEvent: (chatId: string, messageId: string, rsvp: "going" | "maybe") => void;
   markAllRead: () => void;
+  deleteChat: (chatId: string) => void;
   clearAllChats: () => void;
   markStatusViewed: (statusId: string) => void;
   reactToStatus: (statusId: string, emoji: string) => void;
@@ -368,6 +369,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setChats((prev) => prev.map((c) => ({ ...c, unreadCount: 0 })));
   };
 
+  const deleteChat = (chatId: string) => {
+    setChats((prev) => prev.filter((c) => c.id !== chatId));
+  };
+
   const clearAllChats = () => {
     setChats([]);
   };
@@ -506,6 +511,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         markViewOnceOpened,
         rsvpEvent,
         markAllRead,
+        deleteChat,
         clearAllChats,
         markStatusViewed,
         reactToStatus,

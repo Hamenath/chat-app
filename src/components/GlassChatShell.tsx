@@ -25,6 +25,7 @@ import { ActiveCallOverlay } from "./ActiveCallOverlay";
 import { UpdatesTab } from "./UpdatesTab";
 import { CommunitiesTab } from "./CommunitiesTab";
 import { SettingsModal } from "./SettingsModal";
+import { ChatInfoSheet } from "./ChatInfoSheet";
 
 export function GlassChatShell() {
   const insets = useSafeAreaInsets();
@@ -43,6 +44,8 @@ export function GlassChatShell() {
     toggleChatMute,
     toggleChatLock,
     markAllRead,
+    deleteChat,
+    setDisappearingTimer,
     startCall,
     createCallLink,
   } = useAppState();
@@ -51,6 +54,8 @@ export function GlassChatShell() {
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
+  const [peekChatId, setPeekChatId] = useState<string | null>(null);
+  const [profileChatId, setProfileChatId] = useState<string | null>(null);
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -96,6 +101,16 @@ export function GlassChatShell() {
   const selectedChat = useMemo(
     () => chats.find((c) => c.id === selectedChatId) ?? null,
     [chats, selectedChatId]
+  );
+
+  const peekChat = useMemo(
+    () => chats.find((c) => c.id === peekChatId) ?? null,
+    [chats, peekChatId]
+  );
+
+  const profileChat = useMemo(
+    () => chats.find((c) => c.id === profileChatId) ?? null,
+    [chats, profileChatId]
   );
 
   const handleSelectChat = (chatId: string) => {
@@ -284,6 +299,7 @@ export function GlassChatShell() {
               index={index}
               glassEnabled={glassEnabled}
               onPress={() => handleSelectChat(item.id)}
+              onLongPress={() => setPeekChatId(item.id)}
               onTogglePin={() => toggleChatPin(item.id)}
               onToggleUnread={() => toggleChatUnread(item.id)}
               onToggleArchive={() => toggleChatArchive(item.id)}
@@ -413,6 +429,112 @@ export function GlassChatShell() {
       />
 
       <ActiveCallOverlay />
+
+      {peekChat && (
+        <Animated.View
+          entering={FadeIn.duration(160)}
+          exiting={FadeOut.duration(130)}
+          style={styles.peekBackdrop}
+        >
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setPeekChatId(null)}
+          />
+          <View style={styles.peekContainer}>
+            <GlassSurface
+              glassEnabled={glassEnabled}
+              intensity={60}
+              style={styles.peekCard}
+            >
+              <View style={styles.peekHeader}>
+                <Image
+                  source={{ uri: peekChat.avatar }}
+                  style={styles.peekAvatar}
+                />
+                <View style={styles.peekHeaderText}>
+                  <Text style={styles.peekName} numberOfLines={1}>
+                    {peekChat.name}
+                  </Text>
+                  <Text style={styles.peekSub} numberOfLines={1}>
+                    {peekChat.username ?? peekChat.presenceText ?? "Encrypted"}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.peekMessages}>
+                {peekChat.messages.slice(-4).map((m) => {
+                  const isMe = m.sender === "me";
+                  return (
+                    <View
+                      key={m.id}
+                      style={[
+                        styles.peekBubble,
+                        isMe ? styles.peekBubbleMe : styles.peekBubbleThem,
+                      ]}
+                    >
+                      <Text style={styles.peekBubbleText} numberOfLines={2}>
+                        {m.text}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </GlassSurface>
+
+            <GlassSurface
+              glassEnabled={glassEnabled}
+              intensity={60}
+              style={styles.peekActions}
+            >
+              <Pressable
+                onPress={() => {
+                  const id = peekChat.id;
+                  setPeekChatId(null);
+                  handleSelectChat(id);
+                }}
+                style={styles.menuItem}
+              >
+                <MaterialIcons name="chat" size={20} color="#00D26A" />
+                <Text style={styles.menuItemText}>Open Chat</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  const id = peekChat.id;
+                  setPeekChatId(null);
+                  setProfileChatId(id);
+                }}
+                style={styles.menuItem}
+              >
+                <MaterialIcons name="person" size={20} color="#F5F5F5" />
+                <Text style={styles.menuItemText}>See Profile</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  const id = peekChat.id;
+                  setPeekChatId(null);
+                  deleteChat(id);
+                }}
+                style={styles.menuItem}
+              >
+                <MaterialIcons name="delete" size={20} color="#FF4D5E" />
+                <Text style={[styles.menuItemText, { color: "#FF4D5E" }]}>
+                  Delete Chat
+                </Text>
+              </Pressable>
+            </GlassSurface>
+          </View>
+        </Animated.View>
+      )}
+
+      <ChatInfoSheet
+        chat={profileChat}
+        open={Boolean(profileChat)}
+        onClose={() => setProfileChatId(null)}
+        glassEnabled={glassEnabled}
+        onToggleLock={toggleChatLock}
+        onToggleMute={toggleChatMute}
+        onSetDisappearing={setDisappearingTimer}
+      />
 
       {menuOpen && (
         <Animated.View
@@ -650,4 +772,48 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   menuItemText: { color: "#F5F5F5", fontSize: 15, fontWeight: "500" },
+  peekBackdrop: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 55,
+    backgroundColor: "rgba(0,0,0,0.62)",
+    justifyContent: "center",
+    paddingHorizontal: 20,
+  },
+  peekContainer: { gap: 12 },
+  peekCard: {
+    borderRadius: 24,
+    padding: 16,
+    backgroundColor: "rgba(20, 26, 32, 0.94)",
+    gap: 12,
+  },
+  peekHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
+  peekAvatar: { width: 46, height: 46, borderRadius: 9999 },
+  peekHeaderText: { flex: 1 },
+  peekName: { color: "#F5F5F5", fontSize: 17, fontWeight: "600" },
+  peekSub: { color: "#00D26A", fontSize: 12.5, marginTop: 1 },
+  peekMessages: { gap: 6 },
+  peekBubble: {
+    maxWidth: "85%",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 14,
+  },
+  peekBubbleThem: {
+    alignSelf: "flex-start",
+    backgroundColor: "rgba(255,255,255,0.1)",
+  },
+  peekBubbleMe: {
+    alignSelf: "flex-end",
+    backgroundColor: "rgba(0, 210, 106, 0.28)",
+  },
+  peekBubbleText: { color: "#F5F5F5", fontSize: 13.5 },
+  peekActions: {
+    borderRadius: 20,
+    backgroundColor: "rgba(20, 26, 32, 0.94)",
+    paddingVertical: 4,
+  },
 });

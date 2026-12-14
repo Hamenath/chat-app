@@ -20,6 +20,7 @@ interface SwipeableChatRowProps {
   index: number;
   glassEnabled: boolean;
   onPress: () => void;
+  onLongPress: () => void;
   onTogglePin: () => void;
   onToggleUnread: () => void;
   onToggleArchive: () => void;
@@ -32,6 +33,7 @@ export function SwipeableChatRow({
   index,
   glassEnabled,
   onPress,
+  onLongPress,
   onTogglePin,
   onToggleUnread,
   onToggleArchive,
@@ -216,7 +218,7 @@ export function SwipeableChatRow({
         overshootLeft={false}
         overshootRight={false}
       >
-        <Pressable onPress={onPress}>
+        <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={320}>
           {isUnread ? (
             <GlassSurface
               glassEnabled={glassEnabled}
