@@ -26,47 +26,45 @@ export function FloatingNav({
 }: FloatingNavProps) {
   const insets = useSafeAreaInsets();
 
-  const mainTabs: {
+  const tabs: {
     key: NavTab;
     label: string;
     icon: keyof typeof MaterialIcons.glyphMap;
     badge?: number;
   }[] = [
     { key: "chats", label: "Chats", icon: "sms", badge: unreadChatsCount },
+    { key: "communities", label: "Groups", icon: "groups" },
     {
       key: "updates",
       label: "Updates",
       icon: "donut-large",
       badge: unviewedUpdatesCount,
     },
-    { key: "communities", label: "Communities", icon: "groups" },
+    { key: "calls", label: "Calls", icon: "call", badge: missedCallsCount },
   ];
-
-  const callsActive = activeTab === "calls";
 
   return (
     <View style={styles.wrapper} pointerEvents="box-none">
       <LinearGradient
-        colors={["transparent", "rgba(8,8,8,0.78)", "rgba(8,8,8,0.97)"]}
+        colors={["transparent", "rgba(8,12,10,0.78)", "rgba(8,12,10,0.97)"]}
         style={styles.bottomGradient}
         pointerEvents="none"
       />
 
       <Animated.View
-        entering={FadeInUp.duration(320).springify()}
+        entering={FadeInUp.duration(300).springify()}
         style={[
-          styles.dockRow,
-          { paddingBottom: Math.max(insets.bottom, 16) },
+          styles.dockOuter,
+          { paddingBottom: Math.max(insets.bottom, 14) },
         ]}
         pointerEvents="box-none"
       >
-        {/* Left Frosted-Glass Pill Capsule */}
         <GlassSurface
           glassEnabled={glassEnabled}
-          intensity={52}
-          style={styles.mainPill}
+          intensity={50}
+          style={styles.dockCapsule}
         >
-          {mainTabs.map((tab) => {
+          {tabs.map((tab) => {
             const active = activeTab === tab.key;
             return (
               <Pressable
@@ -74,18 +72,17 @@ export function FloatingNav({
                 onPress={() => onSelectTab(tab.key)}
                 accessibilityLabel={tab.label}
                 style={({ pressed }) => [
-                  active ? styles.activeInnerPill : styles.idleSlot,
+                  styles.tabSlot,
+                  active && styles.tabSlotActive,
                   pressed && styles.pressed,
                 ]}
               >
                 <MaterialIcons
                   name={tab.icon}
-                  size={21}
-                  color={active ? "#FFFFFF" : "#A6A39A"}
+                  size={20}
+                  color={active ? "#080C0A" : "#A3AEA7"}
                 />
-                {active && (
-                  <Text style={styles.activeLabel}>{tab.label}</Text>
-                )}
+                {active && <Text style={styles.activeLabel}>{tab.label}</Text>}
                 {tab.badge !== undefined && tab.badge > 0 && !active && (
                   <View style={styles.badge}>
                     <Text style={styles.badgeText}>{tab.badge}</Text>
@@ -95,30 +92,6 @@ export function FloatingNav({
             );
           })}
         </GlassSurface>
-
-        {/* Right Separate Circular Glass Button (Calls) */}
-        <Pressable
-          onPress={() => onSelectTab("calls")}
-          accessibilityLabel="Calls"
-          style={({ pressed }) => [pressed && styles.pressed]}
-        >
-          <GlassSurface
-            glassEnabled={glassEnabled}
-            intensity={52}
-            style={[styles.callsCircle, callsActive && styles.callsCircleActive]}
-          >
-            <MaterialIcons
-              name="call"
-              size={22}
-              color={callsActive ? "#00D68F" : "#F8F7F2"}
-            />
-            {missedCallsCount > 0 && !callsActive && (
-              <View style={styles.callsBadge}>
-                <Text style={styles.badgeText}>{missedCallsCount}</Text>
-              </View>
-            )}
-          </GlassSurface>
-        </Pressable>
       </Animated.View>
     </View>
   );
@@ -137,68 +110,47 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    height: 118,
+    height: 112,
   },
-  dockRow: {
-    flexDirection: "row",
-    alignItems: "center",
+  dockOuter: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    gap: 10,
   },
-  mainPill: {
-    flex: 1,
+  dockCapsule: {
+    width: "100%",
     height: 58,
     borderRadius: 9999,
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
-    borderColor: "rgba(255, 255, 255, 0.18)",
+    backgroundColor: "rgba(16, 23, 19, 0.88)",
+    borderColor: "rgba(255, 255, 255, 0.12)",
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     padding: 4,
+    gap: 4,
   },
-  activeInnerPill: {
+  tabSlot: {
+    flex: 1,
     height: 50,
-    paddingHorizontal: 18,
     borderRadius: 9999,
-    backgroundColor: "rgba(255, 255, 255, 0.22)",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 6,
+    position: "relative",
+  },
+  tabSlotActive: {
+    backgroundColor: "#00D68F",
   },
   activeLabel: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  idleSlot: {
-    flex: 1,
-    height: 50,
-    alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
-  },
-  callsCircle: {
-    width: 58,
-    height: 58,
-    borderRadius: 9999,
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
-    borderColor: "rgba(255, 255, 255, 0.18)",
-    alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
-  },
-  callsCircleActive: {
-    backgroundColor: "rgba(0, 214, 143, 0.18)",
-    borderColor: "#00D68F",
+    color: "#080C0A",
+    fontSize: 13,
+    fontWeight: "700",
   },
   pressed: {
     transform: [{ scale: 0.95 }],
   },
   badge: {
     position: "absolute",
-    top: 8,
+    top: 7,
     right: 12,
     minWidth: 16,
     height: 16,
@@ -208,20 +160,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  callsBadge: {
-    position: "absolute",
-    top: 8,
-    right: 8,
-    minWidth: 16,
-    height: 16,
-    paddingHorizontal: 4,
-    borderRadius: 9999,
-    backgroundColor: "#00D68F",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   badgeText: {
-    color: "#080808",
+    color: "#080C0A",
     fontSize: 10,
     fontWeight: "700",
     fontVariant: ["tabular-nums"],
