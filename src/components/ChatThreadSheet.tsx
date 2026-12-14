@@ -32,6 +32,11 @@ interface ChatThreadSheetProps {
 }
 
 const QUICK_REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "👍"];
+const IOS_EMOJIS = [
+  "😀", "😂", "🥹", "😍", "🥰", "😘", "😎", "🤩",
+  "🥳", "😭", "😮", "🤔", "🤗", "🙏", "👍", "👏",
+  "🔥", "✨", "❤️", "🩵", "💜", "💯", "🎉", "🚀",
+];
 
 export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   const insets = useSafeAreaInsets();
@@ -60,6 +65,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<MessageItem | null>(null);
   const [attachOpen, setAttachOpen] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const [viewOnceMode, setViewOnceMode] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
@@ -612,6 +618,23 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
           </GlassSurface>
         )}
 
+        {/* iOS Emoji Picker Tray */}
+        {emojiOpen && (
+          <GlassSurface glassEnabled={glassEnabled} style={styles.emojiTray}>
+            <View style={styles.emojiGrid}>
+              {IOS_EMOJIS.map((em) => (
+                <Pressable
+                  key={em}
+                  onPress={() => setDraft((prev) => `${prev}${em}`)}
+                  style={styles.emojiCell}
+                >
+                  <Text style={styles.emojiCellText}>{em}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </GlassSurface>
+        )}
+
         {/* Composer */}
         <View
           style={[
@@ -623,8 +646,26 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
             glassEnabled={glassEnabled}
             style={styles.composerInputWrap}
           >
-            <Pressable onPress={() => setAttachOpen((v) => !v)}>
+            <Pressable
+              onPress={() => {
+                setEmojiOpen(false);
+                setAttachOpen((v) => !v);
+              }}
+            >
               <MaterialIcons name="add" size={22} color="#A3A3A3" />
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setAttachOpen(false);
+                setEmojiOpen((v) => !v);
+              }}
+              accessibilityLabel="Open iOS emoji picker"
+            >
+              <MaterialIcons
+                name="emoji-emotions"
+                size={21}
+                color={emojiOpen ? "#00D26A" : "#A3A3A3"}
+              />
             </Pressable>
             <TextInput
               value={draft}
@@ -989,6 +1030,26 @@ const styles = StyleSheet.create({
   },
   attachItem: { alignItems: "center", gap: 4 },
   attachLabel: { color: "#F5F5F5", fontSize: 12 },
+  emojiTray: {
+    marginHorizontal: 12,
+    marginBottom: 8,
+    padding: 10,
+    borderRadius: 22,
+  },
+  emojiGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    gap: 6,
+  },
+  emojiCell: {
+    width: "11%",
+    aspectRatio: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+  },
+  emojiCellText: { fontSize: 22 },
   composerRow: {
     flexDirection: "row",
     alignItems: "flex-end",
