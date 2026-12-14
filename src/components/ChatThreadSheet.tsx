@@ -103,7 +103,7 @@ export function ChatThreadSheet({
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-16 -left-20 w-72 h-72 rounded-full bg-[#128C7E]/20 blur-[90px]"
+        className="pointer-events-none absolute bottom-16 -left-20 w-72 h-72 rounded-full bg-primary-deep/20 blur-[90px]"
       />
 
       {/* Status Bar + Dynamic Island */}
@@ -198,8 +198,8 @@ export function ChatThreadSheet({
               key={msg.id}
               className={`thread-bubble max-w-[80%] px-3.5 py-2.5 flex flex-col gap-1 ${
                 isMe
-                  ? "self-end sent-bubble-gradient rounded-row rounded-br-[6px] text-white"
-                  : "self-start liquid-glass-bubble rounded-row rounded-bl-[6px] text-on-surface"
+                  ? "self-end sent-bubble-gradient rounded-row rounded-br-md text-white"
+                  : "self-start liquid-glass-bubble rounded-row rounded-bl-md text-on-surface"
               }`}
             >
               <p className="text-[15px] leading-5">{msg.text}</p>
