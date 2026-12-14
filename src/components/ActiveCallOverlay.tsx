@@ -4,49 +4,65 @@ import { LinearGradient } from "expo-linear-gradient";
 import { MaterialIcons } from "@expo/vector-icons";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAppState } from "../context/AppStateContext";
 import { GlassSurface } from "./GlassSurface";
 
-export interface ActiveCallTarget {
-  name: string;
-  avatar: string;
-  type: "voice" | "video";
-}
+const FILTERS = ["None", "Warm Studio", "Noir", "Blur BG", "Neon"];
 
-interface ActiveCallOverlayProps {
-  call: ActiveCallTarget | null;
-  onEndCall: () => void;
-  glassEnabled: boolean;
-}
-
-export function ActiveCallOverlay({
-  call,
-  onEndCall,
-  glassEnabled,
-}: ActiveCallOverlayProps) {
+export function ActiveCallOverlay() {
   const insets = useSafeAreaInsets();
+  const { activeCall, toggleCallMinimize, endCall, glassEnabled } =
+    useAppState();
   const [seconds, setSeconds] = useState(0);
   const [muted, setMuted] = useState(false);
   const [speaker, setSpeaker] = useState(false);
   const [videoOn, setVideoOn] = useState(false);
+  const [frontCam, setFrontCam] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [selectedFilter, setSelectedFilter] = useState("None");
 
   useEffect(() => {
-    if (!call) return;
+    if (!activeCall) return;
     setSeconds(0);
     setMuted(false);
     setSpeaker(false);
-    setVideoOn(call.type === "video");
-
-    const timer = setInterval(() => {
-      setSeconds((s) => s + 1);
-    }, 1000);
-
+    setVideoOn(activeCall.type === "video");
+    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => clearInterval(timer);
-  }, [call]);
+  }, [activeCall?.name, activeCall?.type]);
 
-  if (!call) return null;
+  if (!activeCall) return null;
 
   const mins = String(Math.floor(seconds / 60)).padStart(2, "0");
   const secs = String(seconds % 60).padStart(2, "0");
+  const timeText = seconds < 2 ? "Ringing..." : `${mins}:${secs}`;
+
+  if (activeCall.minimized) {
+    return (
+      <Animated.View
+        entering={FadeIn.duration(180)}
+        style={[styles.pipWrap, { top: insets.top + 12 }]}
+      >
+        <Pressable onPress={toggleCallMinimize}>
+          <GlassSurface glassEnabled={glassEnabled} style={styles.pipPill}>
+            <Image
+              source={{ uri: activeCall.avatar }}
+              style={styles.pipAvatar}
+            />
+            <View style={styles.pipBody}>
+              <Text style={styles.pipName} numberOfLines={1}>
+                {activeCall.name}
+              </Text>
+              <Text style={styles.pipTimer}>{timeText}</Text>
+            </View>
+            <Pressable onPress={endCall} style={styles.pipEnd}>
+              <MaterialIcons name="call-end" size={16} color="#FFFFFF" />
+            </Pressable>
+          </GlassSurface>
+        </Pressable>
+      </Animated.View>
+    );
+  }
 
   return (
     <Animated.View
@@ -59,71 +75,112 @@ export function ActiveCallOverlay({
         style={[
           styles.container,
           {
-            paddingTop: insets.top + 28,
+            paddingTop: insets.top + 16,
             paddingBottom: Math.max(insets.bottom, 24) + 12,
           },
         ]}
       >
+        <View style={styles.topActions}>
+          <Pressable
+            onPress={toggleCallMinimize}
+            accessibilityLabel="Minimize call to PiP"
+            style={styles.topIconBtn}
+          >
+            <MaterialIcons name="picture-in-picture-alt" size={22} color="#FFFFFF" />
+          </Pressable>
+          <Pressable
+            onPress={() => setFrontCam((v) => !v)}
+            accessibilityLabel="Flip camera"
+            style={styles.topIconBtn}
+          >
+            <MaterialIcons name="flip-camera-ios" size={22} color="#FFFFFF" />
+          </Pressable>
+        </View>
+
         <View style={styles.topInfo}>
           <Text style={styles.encryptedLabel}>
-            {call.type === "video"
-              ? "END-TO-END ENCRYPTED VIDEO"
-              : "END-TO-END ENCRYPTED"}
+            {videoOn ? `VIDEO · ${selectedFilter.toUpperCase()}` : "END-TO-END ENCRYPTED"}
           </Text>
-          <Text style={styles.callerName}>{call.name}</Text>
-          <Text style={styles.callTimer}>
-            {seconds < 2 ? "Ringing..." : `${mins}:${secs}`}
-          </Text>
+          <Text style={styles.callerName}>{activeCall.name}</Text>
+          <Text style={styles.callTimer}>{timeText}</Text>
         </View>
 
         <View style={styles.avatarWrap}>
           <View style={styles.avatarGlow} />
-          <Image source={{ uri: call.avatar }} style={styles.avatar} />
+          <Image source={{ uri: activeCall.avatar }} style={styles.avatar} />
         </View>
+
+        {filtersOpen && (
+          <GlassSurface glassEnabled={glassEnabled} style={styles.filterBar}>
+            {FILTERS.map((f) => (
+              <Pressable
+                key={f}
+                onPress={() => setSelectedFilter(f)}
+                style={[
+                  styles.filterChip,
+                  selectedFilter === f && styles.filterChipActive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    selectedFilter === f && styles.filterChipTextActive,
+                  ]}
+                >
+                  {f}
+                </Text>
+              </Pressable>
+            ))}
+          </GlassSurface>
+        )}
 
         <GlassSurface glassEnabled={glassEnabled} style={styles.controlsBar}>
           <Pressable
             onPress={() => setSpeaker((v) => !v)}
-            accessibilityLabel="Toggle speaker"
             style={[styles.controlBtn, speaker && styles.controlBtnActive]}
           >
             <MaterialIcons
               name="volume-up"
-              size={24}
+              size={22}
               color={speaker ? "#0A0A0A" : "#FFFFFF"}
             />
           </Pressable>
 
           <Pressable
             onPress={() => setVideoOn((v) => !v)}
-            accessibilityLabel="Toggle video"
             style={[styles.controlBtn, videoOn && styles.controlBtnActive]}
           >
             <MaterialIcons
               name={videoOn ? "videocam" : "videocam-off"}
-              size={24}
+              size={22}
               color={videoOn ? "#0A0A0A" : "#FFFFFF"}
             />
           </Pressable>
 
           <Pressable
-            onPress={() => setMuted((v) => !v)}
-            accessibilityLabel="Toggle microphone"
-            style={[styles.controlBtn, muted && styles.controlBtnActive]}
+            onPress={() => setFiltersOpen((v) => !v)}
+            style={[styles.controlBtn, filtersOpen && styles.controlBtnActive]}
           >
             <MaterialIcons
-              name={muted ? "mic-off" : "mic"}
-              size={24}
-              color={muted ? "#0A0A0A" : "#FFFFFF"}
+              name="auto-awesome"
+              size={22}
+              color={filtersOpen ? "#0A0A0A" : "#FFFFFF"}
             />
           </Pressable>
 
           <Pressable
-            onPress={onEndCall}
-            accessibilityLabel="End call"
-            style={styles.endBtn}
+            onPress={() => setMuted((v) => !v)}
+            style={[styles.controlBtn, muted && styles.controlBtnActive]}
           >
-            <MaterialIcons name="call-end" size={28} color="#FFFFFF" />
+            <MaterialIcons
+              name={muted ? "mic-off" : "mic"}
+              size={22}
+              color={muted ? "#0A0A0A" : "#FFFFFF"}
+            />
+          </Pressable>
+
+          <Pressable onPress={endCall} style={styles.endBtn}>
+            <MaterialIcons name="call-end" size={26} color="#FFFFFF" />
           </Pressable>
         </GlassSurface>
       </LinearGradient>
@@ -132,37 +189,51 @@ export function ActiveCallOverlay({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    paddingHorizontal: 24,
-    justifyContent: "space-between",
+  pipWrap: {
+    position: "absolute",
+    right: 16,
+    zIndex: 65,
   },
-  topInfo: {
+  pipPill: {
+    borderRadius: 9999,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: 16,
+    gap: 8,
   },
+  pipAvatar: { width: 32, height: 32, borderRadius: 9999 },
+  pipBody: { maxWidth: 110 },
+  pipName: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
+  pipTimer: { color: "#00D26A", fontSize: 11 },
+  pipEnd: {
+    width: 28,
+    height: 28,
+    borderRadius: 9999,
+    backgroundColor: "#FF4D5E",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  container: { flex: 1, paddingHorizontal: 20, justifyContent: "space-between" },
+  topActions: { flexDirection: "row", justifyContent: "space-between" },
+  topIconBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 9999,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  topInfo: { alignItems: "center" },
   encryptedLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "600",
     letterSpacing: 1,
     color: "rgba(255,255,255,0.7)",
   },
-  callerName: {
-    fontSize: 30,
-    fontWeight: "300",
-    color: "#FFFFFF",
-    marginTop: 8,
-  },
-  callTimer: {
-    fontSize: 16,
-    color: "#00D26A",
-    marginTop: 4,
-    fontVariant: ["tabular-nums"],
-  },
-  avatarWrap: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  callerName: { fontSize: 30, fontWeight: "300", color: "#FFFFFF", marginTop: 8 },
+  callTimer: { fontSize: 16, color: "#00D26A", marginTop: 4 },
+  avatarWrap: { alignItems: "center", justifyContent: "center" },
   avatarGlow: {
     position: "absolute",
     width: 164,
@@ -177,28 +248,41 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "rgba(255,255,255,0.25)",
   },
+  filterBar: {
+    borderRadius: 20,
+    padding: 10,
+    flexDirection: "row",
+    justifyContent: "space-around",
+  },
+  filterChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 9999,
+    backgroundColor: "rgba(255,255,255,0.1)",
+  },
+  filterChipActive: { backgroundColor: "#00D26A" },
+  filterChipText: { color: "#FFFFFF", fontSize: 11, fontWeight: "600" },
+  filterChipTextActive: { color: "#0A0A0A" },
   controlsBar: {
     borderRadius: 32,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   controlBtn: {
-    width: 56,
-    height: 56,
+    width: 48,
+    height: 48,
     borderRadius: 9999,
     backgroundColor: "rgba(255,255,255,0.10)",
     alignItems: "center",
     justifyContent: "center",
   },
-  controlBtnActive: {
-    backgroundColor: "#FFFFFF",
-  },
+  controlBtnActive: { backgroundColor: "#FFFFFF" },
   endBtn: {
-    width: 64,
-    height: 64,
+    width: 56,
+    height: 56,
     borderRadius: 9999,
     backgroundColor: "#FF4D5E",
     alignItems: "center",

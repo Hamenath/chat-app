@@ -3,6 +3,7 @@ import { StyleSheet } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { AppStateProvider } from "./src/context/AppStateContext";
 import { GlassChatShell } from "./src/components/GlassChatShell";
 
 export default function App() {
@@ -11,7 +12,9 @@ export default function App() {
       <SafeAreaProvider>
         <SafeAreaView style={styles.safeArea} edges={[]}>
           <StatusBar style="light" />
-          <GlassChatShell />
+          <AppStateProvider>
+            <GlassChatShell />
+          </AppStateProvider>
         </SafeAreaView>
       </SafeAreaProvider>
     </GestureHandlerRootView>

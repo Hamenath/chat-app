@@ -13,79 +13,175 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { MaterialIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
+import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, {
+  FadeIn,
   FadeInUp,
   SlideInRight,
   SlideOutRight,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChatItem, MessageItem } from "../data/chats";
+import { ChatItem, MessageItem, ReplyPreview } from "../data/chats";
+import { useAppState } from "../context/AppStateContext";
 import { GlassSurface } from "./GlassSurface";
+import { ChatInfoSheet } from "./ChatInfoSheet";
 
 interface ChatThreadSheetProps {
   chat: ChatItem | null;
   onClose: () => void;
-  onSendMessage: (chatId: string, text: string) => void;
-  onStartCall: (type: "voice" | "video") => void;
-  glassEnabled: boolean;
 }
 
-export function ChatThreadSheet({
-  chat,
-  onClose,
-  onSendMessage,
-  onStartCall,
-  glassEnabled,
-}: ChatThreadSheetProps) {
+const QUICK_REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "👍"];
+
+export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   const insets = useSafeAreaInsets();
   const listRef = useRef<FlatList<MessageItem>>(null);
+  const {
+    glassEnabled,
+    sendMessage,
+    startCall,
+    reactToMessage,
+    toggleStarMessage,
+    togglePinMessage,
+    editMessage,
+    deleteMessage,
+    votePoll,
+    markViewOnceOpened,
+    rsvpEvent,
+    toggleChatLock,
+    toggleChatMute,
+    setDisappearingTimer,
+    groupVoiceChatName,
+    setGroupVoiceChatName,
+  } = useAppState();
+
   const [draft, setDraft] = useState("");
+  const [replyTo, setReplyTo] = useState<ReplyPreview | null>(null);
+  const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
+  const [actionMsg, setActionMsg] = useState<MessageItem | null>(null);
+  const [attachOpen, setAttachOpen] = useState(false);
+  const [viewOnceMode, setViewOnceMode] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
+  const [voiceSpeed, setVoiceSpeed] = useState<"1x" | "1.5x" | "2x">("1x");
+  const [transcribedIds, setTranscribedIds] = useState<Record<string, boolean>>({});
+  const [isRecording, setIsRecording] = useState(false);
+  const [viewOnceViewer, setViewOnceViewer] = useState<MessageItem | null>(null);
 
   if (!chat) return null;
+
+  const pinnedMessage = chat.messages.find((m) => m.pinned);
 
   const handleSend = () => {
     const trimmed = draft.trim();
     if (!trimmed) return;
-    onSendMessage(chat.id, trimmed);
+    if (editingMsgId) {
+      editMessage(chat.id, editingMsgId, trimmed);
+      setEditingMsgId(null);
+    } else {
+      sendMessage(chat.id, {
+        sender: "me",
+        type: "text",
+        text: trimmed,
+        replyTo: replyTo ?? undefined,
+      });
+    }
     setDraft("");
-    setTimeout(() => {
-      listRef.current?.scrollToEnd({ animated: true });
-    }, 60);
+    setReplyTo(null);
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 60);
   };
 
-  const handlePickAttachment = async () => {
+  const handlePickPhoto = async () => {
+    setAttachOpen(false);
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       quality: 0.85,
     });
     if (!result.canceled && result.assets[0]?.uri) {
-      onSendMessage(chat.id, "📷 Photo");
-      setTimeout(() => {
-        listRef.current?.scrollToEnd({ animated: true });
-      }, 60);
+      if (viewOnceMode) {
+        sendMessage(chat.id, {
+          sender: "me",
+          type: "viewOnce",
+          text: "View once photo",
+          imageUri: result.assets[0].uri,
+          viewOnceKind: "photo",
+          viewOnceOpened: false,
+        });
+        setViewOnceMode(false);
+      } else {
+        sendMessage(chat.id, {
+          sender: "me",
+          type: "image",
+          text: "Photo",
+          imageUri: result.assets[0].uri,
+        });
+      }
+      setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 60);
     }
   };
 
+  const handleSendPoll = () => {
+    setAttachOpen(false);
+    sendMessage(chat.id, {
+      sender: "me",
+      type: "poll",
+      text: "Quick Poll: Best time to meet?",
+      pollOptions: [
+        { id: "po-1", label: "5:00 PM Today", votes: 1, votedByMe: true },
+        { id: "po-2", label: "Tomorrow Morning", votes: 0 },
+      ],
+    });
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 60);
+  };
+
+  const handleSendVoiceNote = () => {
+    setIsRecording(false);
+    if (viewOnceMode) {
+      sendMessage(chat.id, {
+        sender: "me",
+        type: "viewOnce",
+        text: "View once voice note",
+        durationSec: 6,
+        viewOnceKind: "voice",
+        viewOnceOpened: false,
+      });
+      setViewOnceMode(false);
+    } else {
+      sendMessage(chat.id, {
+        sender: "me",
+        type: "voice",
+        text: "Voice note",
+        durationSec: 8,
+        transcription: "Sounds good, I'll be there in ten minutes!",
+      });
+    }
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 60);
+  };
+
+  const canEdit = (msg: MessageItem) =>
+    msg.sender === "me" &&
+    !msg.deletedForEveryone &&
+    Date.now() - msg.createdAt <= 15 * 60 * 1000;
+
   return (
     <Animated.View
-      entering={SlideInRight.duration(280)}
-      exiting={SlideOutRight.duration(220)}
+      entering={SlideInRight.duration(260)}
+      exiting={SlideOutRight.duration(210)}
       style={styles.overlay}
     >
       <KeyboardAvoidingView
         style={styles.flex1}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        {/* Ambient Glows */}
-        <View style={styles.topGlow} pointerEvents="none" />
-        <View style={styles.bottomGlow} pointerEvents="none" />
-
         {/* Floating Glass Header */}
         <GlassSurface
           glassEnabled={glassEnabled}
           style={[styles.header, { marginTop: insets.top + 10 }]}
         >
-          <View style={styles.headerLeft}>
+          <Pressable
+            onPress={() => setInfoOpen(true)}
+            style={styles.headerLeft}
+          >
             <Pressable
               onPress={onClose}
               accessibilityLabel="Back to chats"
@@ -104,25 +200,41 @@ export function ChatThreadSheet({
                 {chat.name}
               </Text>
               <Text style={styles.headerSub} numberOfLines={1}>
-                {chat.online
-                  ? "online"
-                  : chat.isGroup
-                    ? "group conversation"
-                    : "last seen recently"}
+                {chat.presenceText ??
+                  (chat.isGroup ? "tap for group info" : "last seen recently")}
               </Text>
             </View>
-          </View>
+          </Pressable>
 
           <View style={styles.headerActions}>
+            {chat.isGroup && (
+              <Pressable
+                onPress={() =>
+                  setGroupVoiceChatName(
+                    groupVoiceChatName === chat.name ? null : chat.name
+                  )
+                }
+                accessibilityLabel="Group voice hangout"
+                style={styles.iconBtn}
+              >
+                <MaterialIcons
+                  name="graphic-eq"
+                  size={21}
+                  color={
+                    groupVoiceChatName === chat.name ? "#00D26A" : "#F5F5F5"
+                  }
+                />
+              </Pressable>
+            )}
             <Pressable
-              onPress={() => onStartCall("video")}
+              onPress={() => startCall(chat.name, chat.avatar, "video")}
               accessibilityLabel="Video call"
               style={styles.iconBtn}
             >
               <MaterialIcons name="videocam" size={22} color="#F5F5F5" />
             </Pressable>
             <Pressable
-              onPress={() => onStartCall("voice")}
+              onPress={() => startCall(chat.name, chat.avatar, "voice")}
               accessibilityLabel="Voice call"
               style={styles.iconBtn}
             >
@@ -131,6 +243,16 @@ export function ChatThreadSheet({
           </View>
         </GlassSurface>
 
+        {/* Pinned Message Banner */}
+        {pinnedMessage && (
+          <GlassSurface glassEnabled={glassEnabled} style={styles.pinnedBar}>
+            <MaterialIcons name="push-pin" size={16} color="#00D26A" />
+            <Text style={styles.pinnedText} numberOfLines={1}>
+              {pinnedMessage.text}
+            </Text>
+          </GlassSurface>
+        )}
+
         {/* Messages List */}
         <FlatList
           ref={listRef}
@@ -138,48 +260,357 @@ export function ChatThreadSheet({
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.messagesList}
           showsVerticalScrollIndicator={false}
-          ListHeaderComponent={
-            <GlassSurface glassEnabled={glassEnabled} style={styles.datePill}>
-              <Text style={styles.datePillText}>TODAY</Text>
-            </GlassSurface>
-          }
           renderItem={({ item }) => {
             const isMe = item.sender === "me";
-            return (
-              <Animated.View
-                entering={FadeInUp.duration(220)}
-                style={[
-                  styles.bubbleRow,
-                  isMe ? styles.bubbleRowRight : styles.bubbleRowLeft,
-                ]}
-              >
-                {isMe ? (
-                  <LinearGradient
-                    colors={[
-                      "rgba(0, 210, 106, 0.72)",
-                      "rgba(18, 140, 126, 0.78)",
-                    ]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={[styles.bubbleBase, styles.sentBubble]}
-                  >
-                    <Text style={styles.sentText}>{item.text}</Text>
-                    <Text style={styles.sentTime}>{item.time}</Text>
-                  </LinearGradient>
-                ) : (
-                  <GlassSurface
-                    glassEnabled={glassEnabled}
-                    intensity={28}
-                    style={[styles.bubbleBase, styles.receivedBubble]}
-                  >
-                    <Text style={styles.receivedText}>{item.text}</Text>
-                    <Text style={styles.receivedTime}>{item.time}</Text>
-                  </GlassSurface>
+            const totalPollVotes =
+              item.pollOptions?.reduce((acc, o) => acc + o.votes, 0) ?? 0;
+
+            const bubbleContent = (
+              <View style={styles.bubbleInner}>
+                {item.replyTo && (
+                  <View style={styles.replyQuote}>
+                    <Text style={styles.replyQuoteSender}>
+                      {item.replyTo.senderName}
+                    </Text>
+                    <Text style={styles.replyQuoteText} numberOfLines={1}>
+                      {item.replyTo.text}
+                    </Text>
+                  </View>
                 )}
-              </Animated.View>
+
+                {item.type === "image" && item.imageUri && (
+                  <Image
+                    source={{ uri: item.imageUri }}
+                    style={styles.msgImage}
+                  />
+                )}
+
+                {item.type === "voice" && (
+                  <View style={styles.voiceWrap}>
+                    <View style={styles.voiceRow}>
+                      <Pressable
+                        onPress={() =>
+                          setPlayingVoiceId(
+                            playingVoiceId === item.id ? null : item.id
+                          )
+                        }
+                        style={styles.playBtn}
+                      >
+                        <MaterialIcons
+                          name={
+                            playingVoiceId === item.id ? "pause" : "play-arrow"
+                          }
+                          size={20}
+                          color="#0A0A0A"
+                        />
+                      </Pressable>
+                      <View style={styles.waveform}>
+                        {[10, 18, 14, 22, 12, 20, 15, 11, 17, 12].map(
+                          (h, idx) => (
+                            <View
+                              key={idx}
+                              style={[
+                                styles.waveBar,
+                                {
+                                  height: h,
+                                  opacity:
+                                    playingVoiceId === item.id ? 1 : 0.65,
+                                },
+                              ]}
+                            />
+                          )
+                        )}
+                      </View>
+                      <Pressable
+                        onPress={() =>
+                          setVoiceSpeed((s) =>
+                            s === "1x" ? "1.5x" : s === "1.5x" ? "2x" : "1x"
+                          )
+                        }
+                        style={styles.speedPill}
+                      >
+                        <Text style={styles.speedText}>{voiceSpeed}</Text>
+                      </Pressable>
+                    </View>
+                    {item.transcription && (
+                      <Pressable
+                        onPress={() =>
+                          setTranscribedIds((prev) => ({
+                            ...prev,
+                            [item.id]: !prev[item.id],
+                          }))
+                        }
+                      >
+                        <Text style={styles.transcribeLink}>
+                          {transcribedIds[item.id]
+                            ? item.transcription
+                            : "Transcribe"}
+                        </Text>
+                      </Pressable>
+                    )}
+                  </View>
+                )}
+
+                {item.type === "poll" && item.pollOptions && (
+                  <View style={styles.pollWrap}>
+                    <Text style={styles.msgText}>{item.text}</Text>
+                    {item.pollOptions.map((opt) => {
+                      const pct =
+                        totalPollVotes > 0
+                          ? Math.round((opt.votes / totalPollVotes) * 100)
+                          : 0;
+                      return (
+                        <Pressable
+                          key={opt.id}
+                          onPress={() => votePoll(chat.id, item.id, opt.id)}
+                          style={styles.pollOption}
+                        >
+                          <View
+                            style={[
+                              styles.pollBar,
+                              { width: `${pct}%` },
+                              opt.votedByMe && styles.pollBarActive,
+                            ]}
+                          />
+                          <Text style={styles.pollLabel}>{opt.label}</Text>
+                          <Text style={styles.pollVotes}>{opt.votes}</Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                )}
+
+                {item.type === "viewOnce" && (
+                  <Pressable
+                    disabled={Boolean(item.viewOnceOpened)}
+                    onPress={() => {
+                      setViewOnceViewer(item);
+                      markViewOnceOpened(chat.id, item.id);
+                    }}
+                    style={styles.viewOnceRow}
+                  >
+                    <MaterialIcons
+                      name={
+                        item.viewOnceOpened ? "check-circle-outline" : "looks-one"
+                      }
+                      size={20}
+                      color={item.viewOnceOpened ? "#A3A3A3" : "#00D26A"}
+                    />
+                    <Text style={styles.msgText}>
+                      {item.viewOnceOpened
+                        ? "Opened"
+                        : item.viewOnceKind === "voice"
+                          ? "View once voice"
+                          : "View once photo"}
+                    </Text>
+                  </Pressable>
+                )}
+
+                {item.type === "event" && item.eventData && (
+                  <View style={styles.eventCard}>
+                    <Text style={styles.eventTitle}>{item.eventData.title}</Text>
+                    <Text style={styles.eventMeta}>
+                      {item.eventData.dateText} · {item.eventData.location}
+                    </Text>
+                    <View style={styles.eventBtns}>
+                      <Pressable
+                        onPress={() => rsvpEvent(chat.id, item.id, "going")}
+                        style={[
+                          styles.rsvpBtn,
+                          item.eventData.rsvp === "going" &&
+                            styles.rsvpBtnActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.rsvpText,
+                            item.eventData.rsvp === "going" &&
+                              styles.rsvpTextActive,
+                          ]}
+                        >
+                          Going ({item.eventData.goingCount})
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => rsvpEvent(chat.id, item.id, "maybe")}
+                        style={[
+                          styles.rsvpBtn,
+                          item.eventData.rsvp === "maybe" &&
+                            styles.rsvpBtnActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.rsvpText,
+                            item.eventData.rsvp === "maybe" &&
+                              styles.rsvpTextActive,
+                          ]}
+                        >
+                          Maybe
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                )}
+
+                {item.type === "text" && (
+                  <Text
+                    style={[
+                      styles.msgText,
+                      item.deletedForEveryone && styles.deletedText,
+                    ]}
+                  >
+                    {item.text}
+                  </Text>
+                )}
+
+                <View style={styles.msgFooter}>
+                  {item.edited && <Text style={styles.editedTag}>Edited</Text>}
+                  {item.starred && (
+                    <MaterialIcons name="star" size={12} color="#FACC15" />
+                  )}
+                  <Text style={styles.msgTime}>{item.time}</Text>
+                  {isMe && !item.deletedForEveryone && (
+                    <MaterialIcons
+                      name={item.status === "sent" ? "check" : "done-all"}
+                      size={14}
+                      color={item.status === "read" ? "#38BDF8" : "#E5E5E5"}
+                    />
+                  )}
+                </View>
+
+                {item.reactions && item.reactions.length > 0 && (
+                  <View style={styles.reactionsPill}>
+                    <Text style={styles.reactionsText}>
+                      {item.reactions.join(" ")}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            );
+
+            return (
+              <ReanimatedSwipeable
+                renderLeftActions={() => (
+                  <View style={styles.swipeReplyIcon}>
+                    <MaterialIcons name="reply" size={20} color="#00D26A" />
+                  </View>
+                )}
+                onSwipeableOpen={() => {
+                  setReplyTo({
+                    messageId: item.id,
+                    senderName: isMe ? "You" : chat.name,
+                    text: item.text,
+                  });
+                }}
+              >
+                <Animated.View
+                  entering={FadeInUp.duration(200)}
+                  style={[
+                    styles.bubbleRow,
+                    isMe ? styles.bubbleRowRight : styles.bubbleRowLeft,
+                  ]}
+                >
+                  <Pressable onLongPress={() => setActionMsg(item)}>
+                    {isMe ? (
+                      <LinearGradient
+                        colors={[
+                          "rgba(0, 210, 106, 0.72)",
+                          "rgba(18, 140, 126, 0.78)",
+                        ]}
+                        style={[styles.bubbleBase, styles.sentBubble]}
+                      >
+                        {bubbleContent}
+                      </LinearGradient>
+                    ) : (
+                      <GlassSurface
+                        glassEnabled={glassEnabled}
+                        intensity={28}
+                        style={[styles.bubbleBase, styles.receivedBubble]}
+                      >
+                        {bubbleContent}
+                      </GlassSurface>
+                    )}
+                  </Pressable>
+                </Animated.View>
+              </ReanimatedSwipeable>
             );
           }}
         />
+
+        {/* Group Voice Chat Pinned Hangout Bar */}
+        {chat.isGroup && groupVoiceChatName === chat.name && (
+          <GlassSurface glassEnabled={glassEnabled} style={styles.voiceHangout}>
+            <View style={styles.hangoutLeft}>
+              <MaterialIcons name="graphic-eq" size={20} color="#00D26A" />
+              <Text style={styles.hangoutText}>
+                Voice hangout · 3 members active
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => setGroupVoiceChatName(null)}
+              style={styles.hangoutLeave}
+            >
+              <Text style={styles.hangoutLeaveText}>Leave</Text>
+            </Pressable>
+          </GlassSurface>
+        )}
+
+        {/* Reply / Edit Preview Bar */}
+        {(replyTo || editingMsgId) && (
+          <GlassSurface glassEnabled={glassEnabled} style={styles.replyBanner}>
+            <View style={styles.replyBannerBody}>
+              <Text style={styles.replyBannerTitle}>
+                {editingMsgId
+                  ? "Editing message"
+                  : `Replying to ${replyTo?.senderName}`}
+              </Text>
+              <Text style={styles.replyBannerText} numberOfLines={1}>
+                {replyTo?.text ?? draft}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => {
+                setReplyTo(null);
+                setEditingMsgId(null);
+                setDraft("");
+              }}
+            >
+              <MaterialIcons name="close" size={18} color="#A3A3A3" />
+            </Pressable>
+          </GlassSurface>
+        )}
+
+        {/* Attachment Tray */}
+        {attachOpen && (
+          <GlassSurface glassEnabled={glassEnabled} style={styles.attachTray}>
+            <Pressable onPress={handlePickPhoto} style={styles.attachItem}>
+              <MaterialIcons name="photo-camera" size={22} color="#00D26A" />
+              <Text style={styles.attachLabel}>Camera</Text>
+            </Pressable>
+            <Pressable onPress={handlePickPhoto} style={styles.attachItem}>
+              <MaterialIcons name="photo-library" size={22} color="#38BDF8" />
+              <Text style={styles.attachLabel}>Gallery</Text>
+            </Pressable>
+            <Pressable onPress={handleSendPoll} style={styles.attachItem}>
+              <MaterialIcons name="poll" size={22} color="#FACC15" />
+              <Text style={styles.attachLabel}>Poll</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setViewOnceMode((v) => !v)}
+              style={styles.attachItem}
+            >
+              <MaterialIcons
+                name="looks-one"
+                size={22}
+                color={viewOnceMode ? "#00D26A" : "#A3A3A3"}
+              />
+              <Text style={styles.attachLabel}>
+                {viewOnceMode ? "View 1x On" : "View Once"}
+              </Text>
+            </Pressable>
+          </GlassSurface>
+        )}
 
         {/* Composer */}
         <View
@@ -192,39 +623,161 @@ export function ChatThreadSheet({
             glassEnabled={glassEnabled}
             style={styles.composerInputWrap}
           >
-            <Pressable
-              onPress={handlePickAttachment}
-              accessibilityLabel="Add photo from gallery"
-            >
+            <Pressable onPress={() => setAttachOpen((v) => !v)}>
               <MaterialIcons name="add" size={22} color="#A3A3A3" />
             </Pressable>
             <TextInput
               value={draft}
               onChangeText={setDraft}
-              placeholder="Message..."
+              multiline
+              placeholder={
+                isRecording ? "Recording voice note..." : "Message..."
+              }
               placeholderTextColor="rgba(245, 245, 245, 0.65)"
               style={styles.composerInput}
-              returnKeyType="send"
-              onSubmitEditing={handleSend}
             />
           </GlassSurface>
 
           <Pressable
-            onPress={handleSend}
-            accessibilityLabel="Send message"
-            style={({ pressed }) => [
-              styles.sendBtn,
-              pressed && styles.sendBtnPressed,
-            ]}
+            onPress={draft.trim() ? handleSend : handleSendVoiceNote}
+            onLongPress={() => setIsRecording(true)}
+            style={styles.sendBtn}
           >
             <MaterialIcons
-              name={draft.trim() ? "send" : "mic"}
+              name={draft.trim() ? "send" : isRecording ? "stop" : "mic"}
               size={22}
               color="#0A0A0A"
             />
           </Pressable>
         </View>
       </KeyboardAvoidingView>
+
+      {/* Long-Press Message Action Menu */}
+      {actionMsg && (
+        <Animated.View entering={FadeIn.duration(150)} style={styles.menuBackdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setActionMsg(null)}
+          />
+          <GlassSurface
+            glassEnabled={glassEnabled}
+            intensity={60}
+            style={styles.actionMenu}
+          >
+            <View style={styles.emojiRow}>
+              {QUICK_REACTIONS.map((emoji) => (
+                <Pressable
+                  key={emoji}
+                  onPress={() => {
+                    reactToMessage(chat.id, actionMsg.id, emoji);
+                    setActionMsg(null);
+                  }}
+                  style={styles.emojiBtn}
+                >
+                  <Text style={styles.emojiText}>{emoji}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Pressable
+              onPress={() => {
+                setReplyTo({
+                  messageId: actionMsg.id,
+                  senderName:
+                    actionMsg.sender === "me" ? "You" : chat.name,
+                  text: actionMsg.text,
+                });
+                setActionMsg(null);
+              }}
+              style={styles.menuOption}
+            >
+              <MaterialIcons name="reply" size={18} color="#F5F5F5" />
+              <Text style={styles.menuOptionText}>Reply</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                toggleStarMessage(chat.id, actionMsg.id);
+                setActionMsg(null);
+              }}
+              style={styles.menuOption}
+            >
+              <MaterialIcons name="star" size={18} color="#FACC15" />
+              <Text style={styles.menuOptionText}>
+                {actionMsg.starred ? "Unstar" : "Star"}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                togglePinMessage(chat.id, actionMsg.id);
+                setActionMsg(null);
+              }}
+              style={styles.menuOption}
+            >
+              <MaterialIcons name="push-pin" size={18} color="#00D26A" />
+              <Text style={styles.menuOptionText}>
+                {actionMsg.pinned ? "Unpin" : "Pin to top"}
+              </Text>
+            </Pressable>
+            {canEdit(actionMsg) && (
+              <Pressable
+                onPress={() => {
+                  setEditingMsgId(actionMsg.id);
+                  setDraft(actionMsg.text);
+                  setActionMsg(null);
+                }}
+                style={styles.menuOption}
+              >
+                <MaterialIcons name="edit" size={18} color="#F5F5F5" />
+                <Text style={styles.menuOptionText}>Edit</Text>
+              </Pressable>
+            )}
+            <Pressable
+              onPress={() => {
+                deleteMessage(chat.id, actionMsg.id, true);
+                setActionMsg(null);
+              }}
+              style={styles.menuOption}
+            >
+              <MaterialIcons name="delete" size={18} color="#FF4D5E" />
+              <Text style={[styles.menuOptionText, { color: "#FF4D5E" }]}>
+                Delete for everyone
+              </Text>
+            </Pressable>
+          </GlassSurface>
+        </Animated.View>
+      )}
+
+      {/* View Once Fullscreen Viewer */}
+      {viewOnceViewer && (
+        <View style={styles.viewOnceModal}>
+          <Pressable
+            onPress={() => setViewOnceViewer(null)}
+            style={styles.viewOnceClose}
+          >
+            <MaterialIcons name="close" size={26} color="#FFFFFF" />
+          </Pressable>
+          {viewOnceViewer.imageUri ? (
+            <Image
+              source={{ uri: viewOnceViewer.imageUri }}
+              style={styles.viewOnceImage}
+              resizeMode="contain"
+            />
+          ) : (
+            <Text style={styles.viewOnceText}>
+              Playing View-Once Voice Note...
+            </Text>
+          )}
+        </View>
+      )}
+
+      <ChatInfoSheet
+        chat={chat}
+        open={infoOpen}
+        onClose={() => setInfoOpen(false)}
+        glassEnabled={glassEnabled}
+        onToggleLock={toggleChatLock}
+        onToggleMute={toggleChatMute}
+        onSetDisappearing={setDisappearingTimer}
+      />
     </Animated.View>
   );
 }
@@ -239,27 +792,7 @@ const styles = StyleSheet.create({
     zIndex: 40,
     backgroundColor: "#121212",
   },
-  flex1: {
-    flex: 1,
-  },
-  topGlow: {
-    position: "absolute",
-    top: -90,
-    right: -60,
-    width: 240,
-    height: 240,
-    borderRadius: 9999,
-    backgroundColor: "rgba(0, 210, 106, 0.14)",
-  },
-  bottomGlow: {
-    position: "absolute",
-    bottom: 60,
-    left: -80,
-    width: 260,
-    height: 260,
-    borderRadius: 9999,
-    backgroundColor: "rgba(18, 140, 126, 0.16)",
-  },
+  flex1: { flex: 1 },
   header: {
     marginHorizontal: 12,
     paddingHorizontal: 10,
@@ -277,20 +810,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   iconBtn: {
-    width: 38,
-    height: 38,
+    width: 36,
+    height: 36,
     borderRadius: 9999,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarWrap: {
-    position: "relative",
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 9999,
-  },
+  avatarWrap: { position: "relative" },
+  avatar: { width: 40, height: 40, borderRadius: 9999 },
   onlineDot: {
     position: "absolute",
     right: 0,
@@ -302,99 +829,180 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "#121212",
   },
-  titleWrap: {
-    flex: 1,
-  },
-  headerName: {
-    color: "#F5F5F5",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  headerSub: {
-    color: "#00D26A",
-    fontSize: 12,
-    marginTop: 1,
-  },
-  headerActions: {
+  titleWrap: { flex: 1 },
+  headerName: { color: "#F5F5F5", fontSize: 16, fontWeight: "600" },
+  headerSub: { color: "#00D26A", fontSize: 12, marginTop: 1 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 2 },
+  pinnedBar: {
+    marginHorizontal: 12,
+    marginTop: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 14,
     flexDirection: "row",
     alignItems: "center",
-    gap: 2,
+    gap: 8,
   },
-  messagesList: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 10,
+  pinnedText: { color: "#F5F5F5", fontSize: 13, flex: 1 },
+  messagesList: { paddingHorizontal: 14, paddingVertical: 12, gap: 10 },
+  swipeReplyIcon: {
+    justifyContent: "center",
+    paddingHorizontal: 14,
   },
-  datePill: {
-    alignSelf: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 9999,
-    marginBottom: 6,
-  },
-  datePillText: {
-    color: "#A3A3A3",
-    fontSize: 11,
-    fontWeight: "600",
-    letterSpacing: 1,
-  },
-  bubbleRow: {
-    maxWidth: "80%",
-  },
-  bubbleRowLeft: {
-    alignSelf: "flex-start",
-  },
-  bubbleRowRight: {
-    alignSelf: "flex-end",
-  },
+  bubbleRow: { maxWidth: "82%" },
+  bubbleRowLeft: { alignSelf: "flex-start" },
+  bubbleRowRight: { alignSelf: "flex-end" },
   bubbleBase: {
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 20,
-    gap: 4,
   },
   sentBubble: {
     borderBottomRightRadius: 6,
     borderWidth: 1,
     borderColor: "rgba(0, 210, 106, 0.35)",
   },
-  receivedBubble: {
-    borderBottomLeftRadius: 6,
+  receivedBubble: { borderBottomLeftRadius: 6 },
+  bubbleInner: { gap: 4 },
+  replyQuote: {
+    borderLeftWidth: 3,
+    borderLeftColor: "#00D26A",
+    paddingLeft: 8,
+    marginBottom: 4,
   },
-  sentText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    lineHeight: 20,
-  },
-  sentTime: {
-    color: "rgba(255,255,255,0.8)",
-    fontSize: 11,
-    alignSelf: "flex-end",
-    fontVariant: ["tabular-nums"],
-  },
-  receivedText: {
-    color: "#F5F5F5",
-    fontSize: 15,
-    lineHeight: 20,
-  },
-  receivedTime: {
-    color: "#A3A3A3",
-    fontSize: 11,
-    alignSelf: "flex-end",
-    fontVariant: ["tabular-nums"],
-  },
-  composerRow: {
+  replyQuoteSender: { color: "#00D26A", fontSize: 11, fontWeight: "600" },
+  replyQuoteText: { color: "#D4D4D4", fontSize: 12 },
+  msgImage: { width: 210, height: 150, borderRadius: 14 },
+  msgText: { color: "#F5F5F5", fontSize: 15, lineHeight: 20 },
+  deletedText: { fontStyle: "italic", color: "#A3A3A3" },
+  msgFooter: {
     flexDirection: "row",
     alignItems: "center",
+    alignSelf: "flex-end",
+    gap: 4,
+    marginTop: 2,
+  },
+  editedTag: { color: "#D4D4D4", fontSize: 10 },
+  msgTime: { color: "rgba(255,255,255,0.75)", fontSize: 11 },
+  reactionsPill: {
+    alignSelf: "flex-end",
+    backgroundColor: "rgba(0,0,0,0.45)",
+    borderRadius: 9999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  reactionsText: { fontSize: 12 },
+  voiceWrap: { gap: 6, minWidth: 200 },
+  voiceRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  playBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 9999,
+    backgroundColor: "#00D26A",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  waveform: { flex: 1, flexDirection: "row", alignItems: "center", gap: 3 },
+  waveBar: { width: 3, borderRadius: 2, backgroundColor: "#FFFFFF" },
+  speedPill: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 9999,
+    backgroundColor: "rgba(255,255,255,0.16)",
+  },
+  speedText: { color: "#FFFFFF", fontSize: 11, fontWeight: "600" },
+  transcribeLink: { color: "#00D26A", fontSize: 12, fontWeight: "500" },
+  pollWrap: { gap: 6, minWidth: 210 },
+  pollOption: {
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    overflow: "hidden",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 10,
+  },
+  pollBar: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    backgroundColor: "rgba(255,255,255,0.15)",
+  },
+  pollBarActive: { backgroundColor: "rgba(0,210,106,0.35)" },
+  pollLabel: { color: "#FFFFFF", fontSize: 13, fontWeight: "500" },
+  pollVotes: { color: "#E5E5E5", fontSize: 12 },
+  viewOnceRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  eventCard: { gap: 6, minWidth: 210 },
+  eventTitle: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
+  eventMeta: { color: "#D4D4D4", fontSize: 12 },
+  eventBtns: { flexDirection: "row", gap: 8, marginTop: 4 },
+  rsvpBtn: {
     paddingHorizontal: 12,
-    paddingTop: 8,
+    paddingVertical: 6,
+    borderRadius: 9999,
+    backgroundColor: "rgba(255,255,255,0.14)",
+  },
+  rsvpBtnActive: { backgroundColor: "#00D26A" },
+  rsvpText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
+  rsvpTextActive: { color: "#0A0A0A" },
+  voiceHangout: {
+    marginHorizontal: 12,
+    marginBottom: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  hangoutLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
+  hangoutText: { color: "#F5F5F5", fontSize: 13, fontWeight: "500" },
+  hangoutLeave: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 9999,
+    backgroundColor: "#FF4D5E",
+  },
+  hangoutLeaveText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
+  replyBanner: {
+    marginHorizontal: 12,
+    marginBottom: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  replyBannerBody: { flex: 1 },
+  replyBannerTitle: { color: "#00D26A", fontSize: 12, fontWeight: "600" },
+  replyBannerText: { color: "#D4D4D4", fontSize: 13 },
+  attachTray: {
+    marginHorizontal: 12,
+    marginBottom: 8,
+    padding: 14,
+    borderRadius: 22,
+    flexDirection: "row",
+    justifyContent: "space-around",
+  },
+  attachItem: { alignItems: "center", gap: 4 },
+  attachLabel: { color: "#F5F5F5", fontSize: 12 },
+  composerRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    paddingHorizontal: 12,
+    paddingTop: 6,
     gap: 8,
   },
   composerInputWrap: {
     flex: 1,
-    height: 50,
-    borderRadius: 9999,
-    paddingHorizontal: 16,
+    minHeight: 50,
+    maxHeight: 110,
+    borderRadius: 25,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -413,7 +1021,53 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  sendBtnPressed: {
-    transform: [{ scale: 0.92 }],
+  menuBackdrop: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 55,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    justifyContent: "center",
+    alignItems: "center",
   },
+  actionMenu: {
+    width: 260,
+    borderRadius: 24,
+    backgroundColor: "rgba(20, 26, 32, 0.95)",
+    padding: 12,
+    gap: 6,
+  },
+  emojiRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.1)",
+  },
+  emojiBtn: { padding: 4 },
+  emojiText: { fontSize: 22 },
+  menuOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+  },
+  menuOptionText: { color: "#F5F5F5", fontSize: 15, fontWeight: "500" },
+  viewOnceModal: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 60,
+    backgroundColor: "#000000",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  viewOnceClose: { position: "absolute", top: 48, right: 20, zIndex: 2 },
+  viewOnceImage: { width: "100%", height: "80%" },
+  viewOnceText: { color: "#FFFFFF", fontSize: 18 },
 });

@@ -5,7 +5,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -13,36 +12,96 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { MaterialIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import Animated, { FadeIn, FadeInDown, FadeOut } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  ChatItem,
-  FilterKey,
-  HERO_PORTRAIT_URL,
-  INITIAL_CALLS,
-  INITIAL_CHATS,
-  NavTab,
-} from "../data/chats";
+import { FilterKey, HERO_PORTRAIT_URL, NavTab } from "../data/chats";
+import { useAppState } from "../context/AppStateContext";
 import { GlassSurface } from "./GlassSurface";
 import { FloatingNav } from "./FloatingNav";
+import { SwipeableChatRow } from "./SwipeableChatRow";
 import { ChatThreadSheet } from "./ChatThreadSheet";
 import { NewChatSheet } from "./NewChatSheet";
-import { ActiveCallOverlay, ActiveCallTarget } from "./ActiveCallOverlay";
+import { ActiveCallOverlay } from "./ActiveCallOverlay";
+import { UpdatesTab } from "./UpdatesTab";
+import { CommunitiesTab } from "./CommunitiesTab";
+import { SettingsModal } from "./SettingsModal";
 
 export function GlassChatShell() {
   const insets = useSafeAreaInsets();
+  const {
+    chats,
+    calls,
+    statuses,
+    glassEnabled,
+    secretCode,
+    coverUri,
+    setCoverUri,
+    openChat,
+    toggleChatPin,
+    toggleChatUnread,
+    toggleChatArchive,
+    toggleChatMute,
+    toggleChatLock,
+    markAllRead,
+    startCall,
+    createCallLink,
+  } = useAppState();
 
-  const [chats, setChats] = useState<ChatItem[]>(INITIAL_CHATS);
-  const [calls] = useState(INITIAL_CALLS);
   const [activeTab, setActiveTab] = useState<NavTab>("chats");
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
-  const [glassEnabled, setGlassEnabled] = useState(true);
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [coverUri, setCoverUri] = useState(HERO_PORTRAIT_URL);
-  const [activeCall, setActiveCall] = useState<ActiveCallTarget | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [callLinkBanner, setCallLinkBanner] = useState<string | null>(null);
+
+  const isSecretUnlocked = searchQuery.trim() === secretCode;
+
+  const totalUnread = useMemo(
+    () =>
+      chats
+        .filter((c) => !c.isLocked && !c.isArchived)
+        .reduce((acc, c) => acc + c.unreadCount, 0),
+    [chats]
+  );
+
+  const firstUnreadChat = useMemo(
+    () => chats.find((c) => !c.isLocked && !c.isArchived && c.unreadCount > 0),
+    [chats]
+  );
+
+  const filteredChats = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = chats.filter((chat) => {
+      if (chat.isArchived) return false;
+      if (isSecretUnlocked) return Boolean(chat.isLocked);
+      if (chat.isLocked) return false;
+      if (activeFilter === "unread" && chat.unreadCount === 0) return false;
+      if (activeFilter === "favorites" && !chat.isFavorite) return false;
+      if (activeFilter === "groups" && !chat.isGroup) return false;
+      if (
+        q &&
+        !chat.name.toLowerCase().includes(q) &&
+        !(chat.username?.toLowerCase().includes(q) ?? false)
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    return [...list].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
+  }, [chats, activeFilter, searchQuery, isSecretUnlocked]);
+
+  const selectedChat = useMemo(
+    () => chats.find((c) => c.id === selectedChatId) ?? null,
+    [chats, selectedChatId]
+  );
+
+  const handleSelectChat = (chatId: string) => {
+    openChat(chatId);
+    setSelectedChatId(chatId);
+  };
 
   const pickCoverImage = async () => {
     setMenuOpen(false);
@@ -57,77 +116,12 @@ export function GlassChatShell() {
     }
   };
 
-  const handleMarkAllRead = () => {
-    setChats((prev) => prev.map((c) => ({ ...c, unreadCount: 0 })));
-    setMenuOpen(false);
-  };
-
-  const totalUnread = useMemo(
-    () => chats.reduce((acc, c) => acc + c.unreadCount, 0),
-    [chats]
-  );
-
-  const firstUnreadChat = useMemo(
-    () => chats.find((c) => c.unreadCount > 0),
-    [chats]
-  );
-
-  const filteredChats = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return chats.filter((chat) => {
-      if (activeFilter === "unread" && chat.unreadCount === 0) return false;
-      if (activeFilter === "favorites" && !chat.isFavorite) return false;
-      if (activeFilter === "groups" && !chat.isGroup) return false;
-      if (q && !chat.name.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [chats, activeFilter, searchQuery]);
-
-  const selectedChat = useMemo(
-    () => chats.find((c) => c.id === selectedChatId) ?? null,
-    [chats, selectedChatId]
-  );
-
-  const handleOpenChat = (chatId: string) => {
-    setChats((prev) =>
-      prev.map((c) => (c.id === chatId ? { ...c, unreadCount: 0 } : c))
-    );
-    setSelectedChatId(chatId);
-  };
-
-  const handleSendMessage = (chatId: string, text: string) => {
-    const now = new Date().toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-    });
-    setChats((prev) =>
-      prev.map((c) =>
-        c.id === chatId
-          ? {
-              ...c,
-              preview: text,
-              time: now,
-              messages: [
-                ...c.messages,
-                {
-                  id: `msg-${Date.now()}`,
-                  sender: "me",
-                  text,
-                  time: now,
-                },
-              ],
-            }
-          : c
-      )
-    );
-  };
-
   const missedCallsCount = calls.filter((c) => c.missed).length;
+  const unviewedUpdatesCount = statuses.filter((s) => !s.viewed).length;
   const bottomSpacer = Math.max(insets.bottom, 16) + 92;
 
   const renderChatsHeader = () => (
     <View>
-      {/* Full-Bleed Hero Portrait */}
       <View style={styles.heroBackdrop} pointerEvents="none">
         <Image
           source={{ uri: coverUri }}
@@ -141,7 +135,6 @@ export function GlassChatShell() {
         />
       </View>
 
-      {/* Top Floating Buttons + Title */}
       <View style={[styles.heroContent, { paddingTop: insets.top + 14 }]}>
         <View style={styles.topBar}>
           <Pressable
@@ -177,26 +170,34 @@ export function GlassChatShell() {
         </View>
 
         <View style={styles.titleBlock}>
-          <Text style={styles.displayTitle}>Chats</Text>
+          <Text style={styles.displayTitle}>
+            {isSecretUnlocked ? "Locked Chats" : "Chats"}
+          </Text>
           <Text style={styles.subtitle}>
-            {totalUnread > 0 && firstUnreadChat
-              ? `${totalUnread} unread from ${firstUnreadChat.name}`
-              : "All caught up"}
+            {isSecretUnlocked
+              ? "Unlocked via Secret Code"
+              : totalUnread > 0 && firstUnreadChat
+                ? `${totalUnread} unread from ${firstUnreadChat.name}`
+                : "All caught up · Type 1234 for Locked"}
           </Text>
         </View>
       </View>
 
-      {/* Search Bar & Filter Pills */}
       <View style={styles.controlsBlock}>
         <GlassSurface glassEnabled={glassEnabled} style={styles.searchBar}>
           <MaterialIcons name="search" size={22} color="#D4D4D4" />
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Ask Meta AI or Search"
+            placeholder="Search or enter Secret Code (1234)"
             placeholderTextColor="rgba(245, 245, 245, 0.72)"
             style={styles.searchInput}
           />
+          {searchQuery.length > 0 && (
+            <Pressable onPress={() => setSearchQuery("")}>
+              <MaterialIcons name="close" size={18} color="#A3A3A3" />
+            </Pressable>
+          )}
         </GlassSurface>
 
         <View style={styles.filtersRow}>
@@ -238,7 +239,7 @@ export function GlassChatShell() {
 
           <Pressable
             onPress={() => setNewChatOpen(true)}
-            accessibilityLabel="New chat or filter"
+            accessibilityLabel="New chat"
           >
             <GlassSurface
               glassEnabled={glassEnabled}
@@ -271,272 +272,145 @@ export function GlassChatShell() {
               </GlassSurface>
               <Text style={styles.emptyTitle}>No chats found</Text>
               <Text style={styles.emptySub}>
-                Try a different name or filter.
+                Try a different name, filter, or Secret Code.
               </Text>
             </View>
           }
-          renderItem={({ item, index }) => {
-            const isUnread = item.unreadCount > 0;
-            const rowInner = (
-              <View style={styles.chatRowInner}>
-                <Image
-                  source={{ uri: item.avatar }}
-                  style={styles.chatAvatar}
-                />
-                <View style={styles.chatBody}>
-                  <Text style={styles.chatName} numberOfLines={1}>
-                    {item.name}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.chatPreview,
-                      isUnread && styles.chatPreviewUnread,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {item.preview}
-                  </Text>
-                </View>
-
-                {isUnread ? (
-                  <View style={styles.chatMetaUnread}>
-                    <Text style={styles.chatTimeUnread}>{item.time}</Text>
-                    <View style={styles.unreadBadge}>
-                      <Text style={styles.unreadBadgeText}>
-                        {item.unreadCount}
-                      </Text>
-                    </View>
-                  </View>
-                ) : (
-                  <View style={styles.chatMeta}>
-                    <Text style={styles.chatTime}>{item.time}</Text>
-                  </View>
-                )}
-              </View>
-            );
-
-            return (
-              <Animated.View
-                entering={FadeInDown.delay(index * 45).duration(260)}
-                style={styles.chatRowOuter}
-              >
-                <Pressable onPress={() => handleOpenChat(item.id)}>
-                  {isUnread ? (
-                    <GlassSurface
-                      glassEnabled={glassEnabled}
-                      style={styles.chatRowGlass}
-                    >
-                      {rowInner}
-                    </GlassSurface>
-                  ) : (
-                    <View style={styles.chatRowPlain}>{rowInner}</View>
-                  )}
-                </Pressable>
-              </Animated.View>
-            );
-          }}
+          renderItem={({ item, index }) => (
+            <SwipeableChatRow
+              chat={item}
+              index={index}
+              glassEnabled={glassEnabled}
+              onPress={() => handleSelectChat(item.id)}
+              onTogglePin={() => toggleChatPin(item.id)}
+              onToggleUnread={() => toggleChatUnread(item.id)}
+              onToggleArchive={() => toggleChatArchive(item.id)}
+              onToggleMute={() => toggleChatMute(item.id)}
+              onToggleLock={() => toggleChatLock(item.id)}
+            />
+          )}
         />
       )}
 
-      {activeTab !== "chats" && (
+      {activeTab === "updates" && <UpdatesTab />}
+
+      {activeTab === "communities" && (
+        <CommunitiesTab onOpenChat={handleSelectChat} />
+      )}
+
+      {activeTab === "calls" && (
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
-            paddingTop: insets.top + 20,
+            paddingTop: insets.top + 18,
             paddingHorizontal: 16,
             paddingBottom: bottomSpacer,
-            gap: 16,
+            gap: 14,
           }}
         >
-          {activeTab === "calls" && (
-            <>
-              <Text style={styles.displayTitle}>Calls</Text>
-              <Text style={styles.sectionLabel}>RECENT</Text>
-              {calls.map((call) => (
-                <GlassSurface
-                  key={call.id}
-                  glassEnabled={glassEnabled}
-                  style={styles.callCard}
+          <Text style={styles.displayTitle}>Calls</Text>
+
+          <Pressable
+            onPress={() => setCallLinkBanner(createCallLink())}
+          >
+            <GlassSurface glassEnabled={glassEnabled} style={styles.linkCard}>
+              <View style={styles.linkIcon}>
+                <MaterialIcons name="link" size={22} color="#0A0A0A" />
+              </View>
+              <View style={styles.linkBody}>
+                <Text style={styles.linkTitle}>Create Call Link</Text>
+                <Text style={styles.linkSub}>
+                  {callLinkBanner ?? "Share a link for guest voice or video"}
+                </Text>
+              </View>
+            </GlassSurface>
+          </Pressable>
+
+          <Text style={styles.sectionLabel}>RECENT</Text>
+          {calls.map((call) => (
+            <GlassSurface
+              key={call.id}
+              glassEnabled={glassEnabled}
+              style={styles.callCard}
+            >
+              <Image source={{ uri: call.avatar }} style={styles.callAvatar} />
+              <View style={styles.linkBody}>
+                <Text
+                  style={[
+                    styles.callName,
+                    call.missed && styles.callNameMissed,
+                  ]}
+                  numberOfLines={1}
                 >
-                  <Image
-                    source={{ uri: call.avatar }}
-                    style={styles.callAvatar}
-                  />
-                  <View style={styles.chatBody}>
-                    <Text
-                      style={[
-                        styles.callName,
-                        call.missed && styles.callNameMissed,
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {call.name}
-                    </Text>
-                    <View style={styles.callMetaRow}>
-                      <MaterialIcons
-                        name={
-                          call.missed
-                            ? "call-missed"
-                            : call.direction === "outgoing"
-                              ? "call-made"
-                              : "call-received"
-                        }
-                        size={15}
-                        color="#A3A3A3"
-                      />
-                      <Text style={styles.callMetaText}>
-                        {call.missed ? "Missed" : call.direction} {call.type} ·{" "}
-                        {call.time}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Pressable
-                    onPress={() =>
-                      setActiveCall({
-                        name: call.name,
-                        avatar: call.avatar,
-                        type: call.type,
-                      })
+                  {call.name}
+                </Text>
+                <View style={styles.callMetaRow}>
+                  <MaterialIcons
+                    name={
+                      call.missed
+                        ? "call-missed"
+                        : call.direction === "outgoing"
+                          ? "call-made"
+                          : "call-received"
                     }
-                    accessibilityLabel={`Call ${call.name}`}
-                  >
-                    <GlassSurface
-                      glassEnabled={glassEnabled}
-                      style={styles.callActionBtn}
-                    >
-                      <MaterialIcons
-                        name={call.type === "video" ? "videocam" : "call"}
-                        size={20}
-                        color="#00D26A"
-                      />
-                    </GlassSurface>
-                  </Pressable>
-                </GlassSurface>
-              ))}
-            </>
-          )}
-
-          {activeTab === "communities" && (
-            <>
-              <Text style={styles.displayTitle}>Groups</Text>
-              {chats
-                .filter((c) => c.isGroup)
-                .map((group) => (
-                  <Pressable
-                    key={group.id}
-                    onPress={() => handleOpenChat(group.id)}
-                  >
-                    <GlassSurface
-                      glassEnabled={glassEnabled}
-                      style={styles.groupCard}
-                    >
-                      <Image
-                        source={{ uri: group.avatar }}
-                        style={styles.chatAvatar}
-                      />
-                      <View style={styles.chatBody}>
-                        <Text style={styles.chatName} numberOfLines={1}>
-                          {group.name}
-                        </Text>
-                        <Text style={styles.chatPreview} numberOfLines={1}>
-                          {group.preview}
-                        </Text>
-                      </View>
-                      <MaterialIcons
-                        name="chevron-right"
-                        size={22}
-                        color="#A3A3A3"
-                      />
-                    </GlassSurface>
-                  </Pressable>
-                ))}
-            </>
-          )}
-
-          {activeTab === "settings" && (
-            <>
-              <Text style={styles.displayTitle}>Settings</Text>
-              <GlassSurface
-                glassEnabled={glassEnabled}
-                style={styles.settingCard}
-              >
-                <View style={styles.chatBody}>
-                  <Text style={styles.settingTitle}>Glass blur effect</Text>
-                  <Text style={styles.settingSub}>
-                    Liquid refraction & frosted backdrop
+                    size={15}
+                    color="#A3A3A3"
+                  />
+                  <Text style={styles.callMetaText}>
+                    {call.missed ? "Missed" : call.direction} {call.type} ·{" "}
+                    {call.time}
                   </Text>
                 </View>
-                <Switch
-                  value={glassEnabled}
-                  onValueChange={setGlassEnabled}
-                  trackColor={{ false: "rgba(255,255,255,0.2)", true: "#00D26A" }}
-                  thumbColor="#FFFFFF"
-                />
-              </GlassSurface>
+              </View>
 
-              <Text style={styles.sectionLabel}>ACCOUNT</Text>
-              <Pressable onPress={() => setChats([])}>
+              <Pressable
+                onPress={() => startCall(call.name, call.avatar, call.type)}
+                accessibilityLabel={`Call ${call.name}`}
+              >
                 <GlassSurface
                   glassEnabled={glassEnabled}
-                  style={styles.dangerCard}
+                  style={styles.callActionBtn}
                 >
-                  <Text style={styles.dangerText}>Clear all chats</Text>
+                  <MaterialIcons
+                    name={call.type === "video" ? "videocam" : "call"}
+                    size={20}
+                    color="#00D26A"
+                  />
                 </GlassSurface>
               </Pressable>
-            </>
-          )}
-
-          {activeTab === "profile" && (
-            <View style={styles.profileWrap}>
-              <Image
-                source={{ uri: HERO_PORTRAIT_URL }}
-                style={styles.profileAvatar}
-              />
-              <Text style={styles.profileName}>Elena Vance</Text>
-              <Text style={styles.profileStatus}>
-                Available · Liquid Glass Edition
-              </Text>
-            </View>
-          )}
+            </GlassSurface>
+          ))}
         </ScrollView>
       )}
 
       <FloatingNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}
+        unreadChatsCount={totalUnread}
         missedCallsCount={missedCallsCount}
+        unviewedUpdatesCount={unviewedUpdatesCount}
         glassEnabled={glassEnabled}
       />
 
       <ChatThreadSheet
         chat={selectedChat}
         onClose={() => setSelectedChatId(null)}
-        onSendMessage={handleSendMessage}
-        onStartCall={(type) => {
-          if (!selectedChat) return;
-          setActiveCall({
-            name: selectedChat.name,
-            avatar: selectedChat.avatar,
-            type,
-          });
-        }}
-        glassEnabled={glassEnabled}
       />
 
       <NewChatSheet
         open={newChatOpen}
         chats={chats}
         onClose={() => setNewChatOpen(false)}
-        onSelectChat={handleOpenChat}
+        onSelectChat={handleSelectChat}
         glassEnabled={glassEnabled}
       />
 
-      <ActiveCallOverlay
-        call={activeCall}
-        onEndCall={() => setActiveCall(null)}
-        glassEnabled={glassEnabled}
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
       />
+
+      <ActiveCallOverlay />
 
       {menuOpen && (
         <Animated.View
@@ -557,7 +431,13 @@ export function GlassChatShell() {
               <MaterialIcons name="photo-library" size={20} color="#00D26A" />
               <Text style={styles.menuItemText}>Change cover photo</Text>
             </Pressable>
-            <Pressable onPress={handleMarkAllRead} style={styles.menuItem}>
+            <Pressable
+              onPress={() => {
+                markAllRead();
+                setMenuOpen(false);
+              }}
+              style={styles.menuItem}
+            >
               <MaterialIcons name="done-all" size={20} color="#F5F5F5" />
               <Text style={styles.menuItemText}>Mark all as read</Text>
             </Pressable>
@@ -574,12 +454,12 @@ export function GlassChatShell() {
             <Pressable
               onPress={() => {
                 setMenuOpen(false);
-                setActiveTab("settings");
+                setSettingsOpen(true);
               }}
               style={styles.menuItem}
             >
               <MaterialIcons name="settings" size={20} color="#F5F5F5" />
-              <Text style={styles.menuItemText}>Settings</Text>
+              <Text style={styles.menuItemText}>Settings & Privacy</Text>
             </Pressable>
           </GlassSurface>
         </Animated.View>
@@ -589,10 +469,7 @@ export function GlassChatShell() {
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: "#121212",
-  },
+  root: { flex: 1, backgroundColor: "#121212" },
   heroBackdrop: {
     position: "absolute",
     top: 0,
@@ -601,10 +478,7 @@ const styles = StyleSheet.create({
     height: 410,
     backgroundColor: "#262626",
   },
-  heroImage: {
-    width: "100%",
-    height: "100%",
-  },
+  heroImage: { width: "100%", height: "100%" },
   heroScrim: {
     position: "absolute",
     left: 0,
@@ -622,11 +496,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  topBarRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
+  topBarRight: { flexDirection: "row", alignItems: "center", gap: 8 },
   topCircle: {
     width: 48,
     height: 48,
@@ -642,9 +512,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  titleBlock: {
-    paddingBottom: 12,
-  },
+  titleBlock: { paddingBottom: 12 },
   displayTitle: {
     color: "#F5F5F5",
     fontSize: 42,
@@ -652,17 +520,8 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     fontWeight: "200",
   },
-  subtitle: {
-    color: "#E5E5E5",
-    fontSize: 18,
-    lineHeight: 24,
-    marginTop: 4,
-  },
-  controlsBlock: {
-    paddingHorizontal: 12,
-    gap: 12,
-    marginBottom: 8,
-  },
+  subtitle: { color: "#E5E5E5", fontSize: 16, lineHeight: 22, marginTop: 4 },
+  controlsBlock: { paddingHorizontal: 12, gap: 12, marginBottom: 8 },
   searchBar: {
     height: 52,
     borderRadius: 9999,
@@ -671,12 +530,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  searchInput: {
-    flex: 1,
-    color: "#F5F5F5",
-    fontSize: 16,
-    paddingVertical: 0,
-  },
+  searchInput: { flex: 1, color: "#F5F5F5", fontSize: 15.5, paddingVertical: 0 },
   filtersRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -692,17 +546,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
   },
-  filterTextActive: {
-    color: "#0A0A0A",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  filterCountActive: {
-    color: "#0A0A0A",
-    fontSize: 14,
-    fontWeight: "600",
-    fontVariant: ["tabular-nums"],
-  },
+  filterTextActive: { color: "#0A0A0A", fontSize: 14, fontWeight: "600" },
+  filterCountActive: { color: "#0A0A0A", fontSize: 14, fontWeight: "600" },
   filterPill: {
     height: 40,
     paddingHorizontal: 14,
@@ -711,17 +556,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
   },
-  filterText: {
-    color: "#F5F5F5",
-    fontSize: 14,
-    fontWeight: "400",
-  },
-  filterCount: {
-    color: "#00D26A",
-    fontSize: 14,
-    fontWeight: "500",
-    fontVariant: ["tabular-nums"],
-  },
+  filterText: { color: "#F5F5F5", fontSize: 14 },
+  filterCount: { color: "#00D26A", fontSize: 14, fontWeight: "500" },
   filterAddBtn: {
     width: 40,
     height: 40,
@@ -729,90 +565,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  chatRowOuter: {
-    paddingHorizontal: 12,
-    marginBottom: 6,
-  },
-  chatRowGlass: {
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    minHeight: 74,
-    justifyContent: "center",
-  },
-  chatRowPlain: {
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    minHeight: 74,
-    justifyContent: "center",
-  },
-  chatRowInner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  chatAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 9999,
-  },
-  chatBody: {
-    flex: 1,
-    minWidth: 0,
-  },
-  chatName: {
-    color: "#F5F5F5",
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: "500",
-  },
-  chatPreview: {
-    color: "#D4D4D4",
-    fontSize: 14.5,
-    lineHeight: 20,
-    marginTop: 3,
-  },
-  chatPreviewUnread: {
-    color: "rgba(245, 245, 245, 0.92)",
-  },
-  chatMetaUnread: {
-    alignItems: "flex-end",
-    gap: 4,
-  },
-  chatTimeUnread: {
-    color: "#00D26A",
-    fontSize: 12,
-    fontVariant: ["tabular-nums"],
-  },
-  unreadBadge: {
-    width: 20,
-    height: 20,
-    borderRadius: 9999,
-    backgroundColor: "#00D26A",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  unreadBadgeText: {
-    color: "#0A0A0A",
-    fontSize: 12,
-    fontWeight: "600",
-    fontVariant: ["tabular-nums"],
-  },
-  chatMeta: {
-    alignSelf: "flex-start",
-    paddingTop: 4,
-  },
-  chatTime: {
-    color: "#A3A3A3",
-    fontSize: 12,
-    fontVariant: ["tabular-nums"],
-  },
-  emptyState: {
-    paddingVertical: 48,
-    alignItems: "center",
-    gap: 10,
-  },
+  emptyState: { paddingVertical: 48, alignItems: "center", gap: 10 },
   emptyIcon: {
     width: 64,
     height: 64,
@@ -820,21 +573,32 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  emptyTitle: {
-    color: "#F5F5F5",
-    fontSize: 17,
-    fontWeight: "500",
-  },
-  emptySub: {
-    color: "#A3A3A3",
-    fontSize: 15,
-  },
+  emptyTitle: { color: "#F5F5F5", fontSize: 17, fontWeight: "500" },
+  emptySub: { color: "#A3A3A3", fontSize: 14 },
   sectionLabel: {
     color: "#A3A3A3",
     fontSize: 12,
     fontWeight: "600",
     letterSpacing: 1,
   },
+  linkCard: {
+    borderRadius: 20,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  linkIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 9999,
+    backgroundColor: "#00D26A",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  linkBody: { flex: 1, minWidth: 0 },
+  linkTitle: { color: "#F5F5F5", fontSize: 16, fontWeight: "600" },
+  linkSub: { color: "#A3A3A3", fontSize: 13, marginTop: 2 },
   callCard: {
     borderRadius: 20,
     paddingHorizontal: 14,
@@ -843,91 +607,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
-  callAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 9999,
-  },
-  callName: {
-    color: "#F5F5F5",
-    fontSize: 16,
-    fontWeight: "500",
-  },
-  callNameMissed: {
-    color: "#FF4D5E",
-  },
+  callAvatar: { width: 48, height: 48, borderRadius: 9999 },
+  callName: { color: "#F5F5F5", fontSize: 16, fontWeight: "500" },
+  callNameMissed: { color: "#FF4D5E" },
   callMetaRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
     marginTop: 2,
   },
-  callMetaText: {
-    color: "#A3A3A3",
-    fontSize: 13,
-  },
+  callMetaText: { color: "#A3A3A3", fontSize: 13 },
   callActionBtn: {
     width: 40,
     height: 40,
     borderRadius: 9999,
     alignItems: "center",
     justifyContent: "center",
-  },
-  groupCard: {
-    borderRadius: 24,
-    padding: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  settingCard: {
-    borderRadius: 24,
-    padding: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  settingTitle: {
-    color: "#F5F5F5",
-    fontSize: 16,
-    fontWeight: "500",
-  },
-  settingSub: {
-    color: "#A3A3A3",
-    fontSize: 13,
-    marginTop: 2,
-  },
-  dangerCard: {
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  dangerText: {
-    color: "#FF4D5E",
-    fontSize: 15,
-    fontWeight: "500",
-  },
-  profileWrap: {
-    paddingTop: 24,
-    alignItems: "center",
-    gap: 12,
-  },
-  profileAvatar: {
-    width: 120,
-    height: 120,
-    borderRadius: 9999,
-    borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.2)",
-  },
-  profileName: {
-    color: "#F5F5F5",
-    fontSize: 28,
-    fontWeight: "300",
-  },
-  profileStatus: {
-    color: "#00D26A",
-    fontSize: 14,
   },
   menuBackdrop: {
     position: "absolute",
@@ -942,7 +637,7 @@ const styles = StyleSheet.create({
     left: 16,
     width: 224,
     borderRadius: 20,
-    backgroundColor: "rgba(20, 26, 32, 0.92)",
+    backgroundColor: "rgba(20, 26, 32, 0.94)",
     paddingVertical: 6,
   },
   menuItem: {
@@ -952,9 +647,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  menuItemText: {
-    color: "#F5F5F5",
-    fontSize: 15,
-    fontWeight: "500",
-  },
+  menuItemText: { color: "#F5F5F5", fontSize: 15, fontWeight: "500" },
 });
