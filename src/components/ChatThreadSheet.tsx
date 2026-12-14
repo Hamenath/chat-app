@@ -122,6 +122,8 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
     }
     setDraft("");
     setReplyTo(null);
+    setEmojiOpen(false);
+    setAttachOpen(false);
     setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 60);
   };
 
@@ -649,6 +651,31 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
         {/* Apple iOS Emoji Picker Tray */}
         {emojiOpen && (
           <GlassSurface glassEnabled={glassEnabled} style={styles.emojiTray}>
+            <Text style={styles.emojiSectionLabel}>QUICK REACT</Text>
+            <View style={styles.quickReactRow}>
+              {QUICK_REACTIONS.map((em) => (
+                <Pressable
+                  key={`qr-${em}`}
+                  onPress={() => {
+                    sendMessage(chat.id, {
+                      sender: "me",
+                      type: "text",
+                      text: em,
+                    });
+                    setEmojiOpen(false);
+                    setAttachOpen(false);
+                    setTimeout(
+                      () => listRef.current?.scrollToEnd({ animated: true }),
+                      60
+                    );
+                  }}
+                  style={styles.emojiCell}
+                >
+                  <AppleEmojiIcon emoji={em} size={26} />
+                </Pressable>
+              ))}
+            </View>
+            <Text style={styles.emojiSectionLabel}>APPLE iOS EMOJIS</Text>
             <View style={styles.emojiGrid}>
               {APPLE_EMOJI_LIST.slice(0, 24).map((em) => (
                 <Pressable
@@ -1066,6 +1093,21 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     padding: 10,
     borderRadius: 22,
+    gap: 6,
+  },
+  emojiSectionLabel: {
+    color: "#A3A3A3",
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1,
+    paddingHorizontal: 4,
+  },
+  quickReactRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.08)",
   },
   emojiGrid: {
     flexDirection: "row",
