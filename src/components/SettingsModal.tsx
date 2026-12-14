@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     zIndex: 50,
-    backgroundColor: "#121212",
+    backgroundColor: "#080C0A",
   },
   topRow: {
     flexDirection: "row",

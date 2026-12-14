@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
+  BackHandler,
   FlatList,
   Image,
   Pressable,
@@ -135,6 +136,59 @@ export function GlassChatShell() {
   const missedCallsCount = calls.filter((c) => c.missed).length;
   const unviewedUpdatesCount = statuses.filter((s) => !s.viewed).length;
   const bottomSpacer = Math.max(insets.bottom, 16) + 92;
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (cameraOpen) {
+        setCameraOpen(false);
+        return true;
+      }
+      if (profileOpen) {
+        setProfileOpen(false);
+        return true;
+      }
+      if (settingsOpen) {
+        setSettingsOpen(false);
+        return true;
+      }
+      if (newChatOpen) {
+        setNewChatOpen(false);
+        return true;
+      }
+      if (selectedChatId) {
+        setSelectedChatId(null);
+        return true;
+      }
+      if (peekChatId) {
+        setPeekChatId(null);
+        return true;
+      }
+      if (profileChatId) {
+        setProfileChatId(null);
+        return true;
+      }
+      if (menuOpen) {
+        setMenuOpen(false);
+        return true;
+      }
+      if (activeTab !== "chats") {
+        setActiveTab("chats");
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [
+    cameraOpen,
+    profileOpen,
+    settingsOpen,
+    newChatOpen,
+    selectedChatId,
+    peekChatId,
+    profileChatId,
+    menuOpen,
+    activeTab,
+  ]);
 
   const chatsHeader = (
     <View>
@@ -531,11 +585,21 @@ export function GlassChatShell() {
             <Pressable
               onPress={() => {
                 setMenuOpen(false);
+                setProfileOpen(true);
+              }}
+              style={styles.menuItem}
+            >
+              <MaterialIcons name="person" size={20} color="#00D68F" />
+              <Text style={styles.menuItemText}>My Profile</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setMenuOpen(false);
                 setSettingsOpen(true);
               }}
               style={styles.menuItem}
             >
-              <MaterialIcons name="settings" size={20} color="#F5F5F5" />
+              <MaterialIcons name="settings" size={20} color="#F5F8F6" />
               <Text style={styles.menuItemText}>Settings & Privacy</Text>
             </Pressable>
           </GlassSurface>
@@ -546,7 +610,7 @@ export function GlassChatShell() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#090909" },
+  root: { flex: 1, backgroundColor: "#080C0A" },
   heroBackdrop: {
     position: "absolute",
     top: 0,

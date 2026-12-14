@@ -77,6 +77,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   const insets = useSafeAreaInsets();
   const listRef = useRef<FlatList<MessageItem>>(null);
   const {
+    chats,
     glassEnabled,
     sendMessage,
     startCall,
@@ -113,6 +114,25 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   const [simTyping, setSimTyping] = useState(false);
   const [lightboxUri, setLightboxUri] = useState<string | null>(null);
   const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
+  const [forwardMsg, setForwardMsg] = useState<MessageItem | null>(null);
+  const [toastText, setToastText] = useState<string | null>(null);
+  const [voiceElapsed, setVoiceElapsed] = useState(0);
+
+  useEffect(() => {
+    if (!playingVoiceId) {
+      setVoiceElapsed(0);
+      return;
+    }
+    const iv = setInterval(() => {
+      setVoiceElapsed((t) => t + 1);
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [playingVoiceId]);
+
+  const showToast = (msg: string) => {
+    setToastText(msg);
+    setTimeout(() => setToastText(null), 1600);
+  };
 
   const WALLPAPER_GLOWS = [
     ["rgba(253, 224, 71, 0.22)", "rgba(56, 189, 248, 0.16)"],
@@ -915,6 +935,26 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
             </Pressable>
             <Pressable
               onPress={() => {
+                showToast("Message copied");
+                setActionMsg(null);
+              }}
+              style={styles.menuOption}
+            >
+              <MaterialIcons name="content-copy" size={18} color="#F5F8F6" />
+              <Text style={styles.menuOptionText}>Copy</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setForwardMsg(actionMsg);
+                setActionMsg(null);
+              }}
+              style={styles.menuOption}
+            >
+              <MaterialIcons name="forward" size={18} color="#00D68F" />
+              <Text style={styles.menuOptionText}>Forward</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
                 toggleStarMessage(chat.id, actionMsg.id);
                 setActionMsg(null);
               }}
@@ -964,6 +1004,53 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
             </Pressable>
           </GlassSurface>
         </Animated.View>
+      )}
+
+      {/* Forward Message Modal */}
+      {forwardMsg && (
+        <Animated.View entering={FadeIn.duration(150)} style={styles.menuBackdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setForwardMsg(null)}
+          />
+          <GlassSurface
+            glassEnabled={glassEnabled}
+            intensity={60}
+            style={styles.actionMenu}
+          >
+            <Text style={styles.forwardTitle}>Forward to...</Text>
+            {chats
+              .filter((c) => c.id !== chat.id)
+              .map((target) => (
+                <Pressable
+                  key={target.id}
+                  onPress={() => {
+                    sendMessage(target.id, {
+                      sender: "me",
+                      type: forwardMsg.type === "voice" ? "text" : forwardMsg.type,
+                      text: forwardMsg.text,
+                      imageUri: forwardMsg.imageUri,
+                    });
+                    setForwardMsg(null);
+                    showToast(`Forwarded to ${target.name}`);
+                  }}
+                  style={styles.menuOption}
+                >
+                  <Image
+                    source={{ uri: target.avatar }}
+                    style={styles.forwardAvatar}
+                  />
+                  <Text style={styles.menuOptionText}>{target.name}</Text>
+                </Pressable>
+              ))}
+          </GlassSurface>
+        </Animated.View>
+      )}
+
+      {toastText && (
+        <View style={styles.toastPill}>
+          <Text style={styles.toastText}>{toastText}</Text>
+        </View>
       )}
 
       {/* View Once Fullscreen Viewer */}
@@ -1091,7 +1178,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     zIndex: 40,
-    backgroundColor: "#121212",
+    backgroundColor: "#080C0A",
   },
   flex1: { flex: 1 },
   header: {
@@ -1435,7 +1522,26 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 8,
   },
-  menuOptionText: { color: "#F5F5F5", fontSize: 15, fontWeight: "500" },
+  menuOptionText: { color: "#F5F8F6", fontSize: 15, fontWeight: "500" },
+  forwardTitle: {
+    color: "#F5F8F6",
+    fontSize: 15,
+    fontWeight: "600",
+    paddingHorizontal: 8,
+    paddingBottom: 4,
+  },
+  forwardAvatar: { width: 28, height: 28, borderRadius: 9999 },
+  toastPill: {
+    position: "absolute",
+    bottom: 92,
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 9999,
+    backgroundColor: "#00D68F",
+    zIndex: 70,
+  },
+  toastText: { color: "#080C0A", fontSize: 13, fontWeight: "700" },
   viewOnceModal: {
     position: "absolute",
     top: 0,
