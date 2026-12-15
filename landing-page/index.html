@@ -45,6 +45,13 @@
         color: inherit;
         text-decoration: none;
       }
+      button {
+        font-family: inherit;
+        cursor: pointer;
+        border: none;
+        background: none;
+        color: inherit;
+      }
       .container {
         max-width: 1180px;
         margin: 0 auto;
@@ -102,10 +109,10 @@
       }
       /* Hero */
       .hero {
-        padding: 64px 0 48px;
+        padding: 56px 0 40px;
         display: grid;
-        grid-template-columns: 1.1fr 0.9fr;
-        gap: 44px;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 40px;
         align-items: center;
       }
       .pill {
@@ -122,7 +129,7 @@
         margin-bottom: 18px;
       }
       h1 {
-        font-size: clamp(34px, 5vw, 56px);
+        font-size: clamp(34px, 5vw, 54px);
         line-height: 1.08;
         font-weight: 800;
         letter-spacing: -0.02em;
@@ -133,7 +140,13 @@
         font-size: 17px;
         line-height: 1.6;
         max-width: 540px;
-        margin-bottom: 28px;
+        margin-bottom: 26px;
+      }
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
       }
       .cta-btn {
         display: inline-flex;
@@ -142,10 +155,10 @@
         justify-content: center;
         background: var(--emerald);
         color: #080c0a;
-        padding: 16px 30px;
+        padding: 15px 28px;
         border-radius: 9999px;
         font-weight: 800;
-        font-size: 16px;
+        font-size: 15px;
         box-shadow: 0 10px 36px rgba(0, 214, 143, 0.32);
         transition: transform 0.18s ease, box-shadow 0.18s ease;
       }
@@ -156,76 +169,379 @@
       .cta-sub {
         font-size: 11px;
         font-weight: 600;
-        opacity: 0.8;
+        opacity: 0.82;
         margin-top: 2px;
       }
-      .mockup-wrap {
-        position: relative;
+      .qr-btn {
+        padding: 15px 22px;
+        border-radius: 9999px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .qr-btn:hover {
+        border-color: var(--emerald);
+      }
+      /* Interactive Phone Simulator */
+      .sim-wrap {
         display: flex;
         justify-content: center;
       }
-      .phone-frame {
-        width: 285px;
-        border-radius: 38px;
-        padding: 10px;
+      .phone {
+        width: 310px;
+        height: 590px;
+        border-radius: 40px;
+        padding: 12px;
         background: linear-gradient(145deg, #1b2821, #0b110e);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+        display: flex;
+        flex-direction: column;
       }
-      .phone-frame img {
-        width: 100%;
-        border-radius: 28px;
-        display: block;
+      .screen {
+        flex: 1;
+        border-radius: 30px;
+        background: #080c0a;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        position: relative;
       }
-      .badge-float {
+      .sim-head {
+        padding: 14px 14px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .sim-title {
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .sim-search {
+        margin: 10px 12px 8px;
+        padding: 8px 12px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: var(--text);
+        font-size: 12px;
+        outline: none;
+      }
+      .sim-pills {
+        display: flex;
+        gap: 6px;
+        padding: 0 12px 8px;
+      }
+      .sim-pill {
+        padding: 4px 10px;
+        border-radius: 9999px;
+        font-size: 11px;
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--muted);
+      }
+      .sim-pill.active {
+        background: var(--emerald);
+        color: #080c0a;
+        font-weight: 700;
+      }
+      .sim-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 4px 10px;
+      }
+      .sim-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 8px;
+        border-radius: 16px;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .sim-row:hover {
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .sim-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 19px;
+        background: linear-gradient(135deg, #00d68f, #087f5b);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        color: #080c0a;
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+      .sim-dock {
+        margin: 8px 12px 10px;
+        padding: 6px;
+        border-radius: 9999px;
+        display: flex;
+        justify-content: space-around;
+        font-size: 11px;
+      }
+      .dock-btn {
+        padding: 6px 10px;
+        border-radius: 9999px;
+        color: var(--muted);
+      }
+      .dock-btn.active {
+        background: rgba(0, 214, 143, 0.18);
+        color: var(--emerald);
+        font-weight: 700;
+      }
+      /* Mini Chat Thread */
+      .thread-view {
         position: absolute;
-        padding: 8px 14px;
+        inset: 0;
+        background: #080c0a;
+        display: flex;
+        flex-direction: column;
+        z-index: 10;
+      }
+      .thread-view.hidden {
+        display: none;
+      }
+      .thread-msgs {
+        flex: 1;
+        padding: 12px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .bubble {
+        max-width: 82%;
+        padding: 9px 12px;
+        border-radius: 18px;
+        font-size: 12.5px;
+        line-height: 1.4;
+        position: relative;
+        cursor: pointer;
+        user-select: none;
+      }
+      .bubble.in {
+        align-self: flex-start;
+        background: #17211c;
+        border-bottom-left-radius: 6px;
+      }
+      .bubble.out {
+        align-self: flex-end;
+        background: linear-gradient(135deg, #00d68f, #00b377);
+        color: #080c0a;
+        font-weight: 500;
+        border-bottom-right-radius: 6px;
+      }
+      .heart-badge {
+        position: absolute;
+        bottom: -8px;
+        right: 6px;
+        background: #101713;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 9999px;
+        padding: 1px 6px;
+        font-size: 11px;
+      }
+      .thread-composer {
+        padding: 8px 10px 10px;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .thread-input {
+        flex: 1;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 9999px;
+        padding: 7px 12px;
+        color: var(--text);
+        font-size: 12px;
+        outline: none;
+      }
+      .thread-send {
+        background: var(--emerald);
+        color: #080c0a;
+        font-weight: 700;
+        padding: 7px 12px;
         border-radius: 9999px;
         font-size: 12px;
-        font-weight: 600;
-        color: #8cf5c5;
       }
-      .b1 {
-        top: 24px;
-        left: 0;
-      }
-      .b2 {
-        bottom: 40px;
-        right: 0;
-      }
-      /* Features */
-      section {
-        padding: 56px 0;
-      }
-      .sec-title {
-        font-size: 28px;
-        font-weight: 700;
-        margin-bottom: 24px;
+      /* Metrics Strip */
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        padding: 20px;
+        border-radius: 22px;
+        margin: 12px 0 40px;
         text-align: center;
       }
-      .grid-3 {
+      .metric-val {
+        font-size: 28px;
+        font-weight: 800;
+        color: var(--emerald);
+      }
+      .metric-lbl {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      /* Sections */
+      section {
+        padding: 48px 0;
+      }
+      .sec-title {
+        font-size: 30px;
+        font-weight: 800;
+        margin-bottom: 10px;
+        text-align: center;
+      }
+      .sec-sub {
+        text-align: center;
+        color: var(--muted);
+        font-size: 15px;
+        margin-bottom: 28px;
+      }
+      /* Playground */
+      .play-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+      .play-tab {
+        padding: 9px 16px;
+        border-radius: 9999px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+      }
+      .play-tab.active {
+        background: var(--emerald);
+        color: #080c0a;
+        border-color: var(--emerald);
+      }
+      .play-panel {
+        border-radius: 24px;
+        padding: 28px;
+        max-width: 760px;
+        margin: 0 auto;
+        text-align: center;
+      }
+      .emoji-btn {
+        font-size: 28px;
+        padding: 10px 14px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.06);
+        transition: transform 0.15s;
+      }
+      .emoji-btn:hover {
+        transform: scale(1.18);
+      }
+      @keyframes pop {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.45) rotate(-8deg);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      .pop-anim {
+        animation: pop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      /* Bento Grid */
+      .bento {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 18px;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
       }
       .card {
         border-radius: 22px;
-        padding: 22px;
+        padding: 20px;
+        transition: border-color 0.2s, transform 0.2s;
+      }
+      .card:hover {
+        border-color: rgba(0, 214, 143, 0.45);
+        transform: translateY(-2px);
       }
       .card h3 {
-        font-size: 17px;
+        font-size: 16px;
         margin-bottom: 8px;
         color: var(--emerald);
       }
       .card p {
         color: var(--muted);
-        font-size: 14px;
-        line-height: 1.55;
+        font-size: 13.5px;
+        line-height: 1.5;
       }
-      /* Footer */
+      /* Comparison Table */
+      .comp-table {
+        width: 100%;
+        border-collapse: collapse;
+        border-radius: 22px;
+        overflow: hidden;
+      }
+      .comp-table th,
+      .comp-table td {
+        padding: 14px 18px;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+        font-size: 14px;
+      }
+      .comp-table th {
+        color: var(--emerald);
+        font-weight: 700;
+      }
+      /* FAQ */
+      .faq-list {
+        max-width: 780px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .faq-item {
+        border-radius: 18px;
+        padding: 16px 20px;
+        cursor: pointer;
+      }
+      .faq-q {
+        display: flex;
+        justify-content: space-between;
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .faq-a {
+        color: var(--muted);
+        font-size: 13.5px;
+        line-height: 1.55;
+        margin-top: 10px;
+        display: none;
+      }
+      .faq-item.open .faq-a {
+        display: block;
+      }
+      /* Final CTA & Footer */
+      .final-cta {
+        border-radius: 28px;
+        padding: 40px 24px;
+        text-align: center;
+        border: 1px solid rgba(0, 214, 143, 0.35);
+        margin: 24px 0 40px;
+      }
       footer {
         border-top: 1px solid var(--border);
-        padding: 28px 0 40px;
+        padding: 28px 0 80px;
         text-align: center;
         color: var(--muted);
         font-size: 13px;
@@ -233,7 +549,41 @@
       footer a {
         color: var(--emerald);
       }
-      @media (max-width: 860px) {
+      /* QR Modal */
+      .modal-bg {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.72);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 60;
+        padding: 20px;
+      }
+      .modal-bg.open {
+        display: flex;
+      }
+      .modal-card {
+        border-radius: 26px;
+        padding: 26px;
+        text-align: center;
+        max-width: 340px;
+        width: 100%;
+      }
+      /* Mobile Sticky Bar */
+      .mobile-sticky {
+        display: none;
+        position: fixed;
+        bottom: 12px;
+        left: 14px;
+        right: 14px;
+        z-index: 45;
+        padding: 10px 16px;
+        border-radius: 9999px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      @media (max-width: 960px) {
         .hero {
           grid-template-columns: 1fr;
           text-align: center;
@@ -242,15 +592,25 @@
           margin-left: auto;
           margin-right: auto;
         }
-        .grid-3 {
+        .hero-actions {
+          justify-content: center;
+        }
+        .bento {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .metrics {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      @media (max-width: 600px) {
+        .bento {
           grid-template-columns: 1fr;
         }
         .nav-links .hide-sm {
           display: none;
         }
-        .b1,
-        .b2 {
-          display: none;
+        .mobile-sticky {
+          display: flex;
         }
       }
     </style>
@@ -263,14 +623,20 @@
           <span>PING</span>
         </a>
         <div class="nav-links">
+          <a href="#playground" class="hide-sm">Playground</a>
           <a href="#features" class="hide-sm">Features</a>
-          <a href="#install" class="hide-sm">How to Install</a>
-          <a id="navDownload" href="#" download="PING-v1.0.0.apk" class="nav-cta"
+          <a href="#install" class="hide-sm">Install</a>
+          <a
+            id="navDownload"
+            href="#"
+            download="PING-v1.0.0.apk"
+            class="nav-cta"
             >Download APK</a
           >
         </div>
       </nav>
 
+      <!-- Hero -->
       <section class="hero">
         <div>
           <div class="pill">v1.0.0 • Emerald Flow 2.0 • Android</div>
@@ -279,29 +645,128 @@
             Fast, real-time Android messaging with dark glassmorphism, zero-load
             Apple emojis, Telegram-style animations, and biometric locked chats.
           </p>
-          <a
-            id="heroDownload"
-            href="#"
-            download="PING-v1.0.0.apk"
-            class="cta-btn"
-          >
-            <span>Download PING for Android (.apk)</span>
-            <span class="cta-sub">Direct APK • Free • Android 10+</span>
-          </a>
+          <div class="hero-actions">
+            <a
+              id="heroDownload"
+              href="#"
+              download="PING-v1.0.0.apk"
+              class="cta-btn"
+            >
+              <span>Download PING for Android (.apk)</span>
+              <span class="cta-sub">Direct APK • Free • Android 10+</span>
+            </a>
+            <button id="openQrBtn" class="glass qr-btn">
+              Scan to Install on Phone
+            </button>
+          </div>
         </div>
 
-        <div class="mockup-wrap">
-          <div class="glass badge-float b1">Realtime Sync</div>
-          <div class="phone-frame">
-            <img src="/public/ping-preview.jpg" alt="PING App Preview" />
+        <!-- Interactive Phone Simulator -->
+        <div class="sim-wrap">
+          <div class="phone">
+            <div class="screen">
+              <div class="sim-head">
+                <span class="sim-title" id="simHeaderTitle">Chats</span>
+                <span style="color: var(--emerald); font-size: 12px; font-weight: 700"
+                  >● Live</span
+                >
+              </div>
+              <input
+                id="simSearch"
+                class="sim-search"
+                placeholder="Search PING..."
+              />
+              <div class="sim-pills">
+                <button class="sim-pill active" data-filter="all">All</button>
+                <button class="sim-pill" data-filter="unread">Unread</button>
+                <button class="sim-pill" data-filter="groups">Groups</button>
+              </div>
+              <div class="sim-list" id="simList"></div>
+
+              <div class="glass sim-dock">
+                <button class="dock-btn active" data-tab="Chats">Chats</button>
+                <button class="dock-btn" data-tab="Updates">Updates</button>
+                <button class="dock-btn" data-tab="Communities">Groups</button>
+                <button class="dock-btn" data-tab="Calls">Calls</button>
+              </div>
+
+              <!-- Mini Chat Thread -->
+              <div class="thread-view hidden" id="threadView">
+                <div class="sim-head">
+                  <button
+                    id="threadBack"
+                    style="font-size: 14px; color: var(--emerald); font-weight: 700"
+                  >
+                    ← Back
+                  </button>
+                  <span id="threadName" style="font-weight: 700; font-size: 14px"
+                    >Chat</span
+                  >
+                  <span style="font-size: 11px; color: var(--muted)"
+                    >Online</span
+                  >
+                </div>
+                <div class="thread-msgs" id="threadMsgs"></div>
+                <div class="thread-composer">
+                  <input
+                    id="threadInput"
+                    class="thread-input"
+                    placeholder="Message... (double-tap to ❤️)"
+                  />
+                  <button id="threadSend" class="thread-send">Send</button>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="glass badge-float b2">Locked Vault</div>
         </div>
       </section>
 
+      <!-- Live Metrics -->
+      <div class="glass metrics">
+        <div>
+          <div class="metric-val">60fps</div>
+          <div class="metric-lbl">Native Reanimated UI</div>
+        </div>
+        <div>
+          <div class="metric-val">0ms</div>
+          <div class="metric-lbl">Offline Apple Emoji Load</div>
+        </div>
+        <div>
+          <div class="metric-val">12+</div>
+          <div class="metric-lbl">Full-Bleed Glass Screens</div>
+        </div>
+        <div>
+          <div class="metric-val">100%</div>
+          <div class="metric-lbl">Real-Time Supabase Sync</div>
+        </div>
+      </div>
+
+      <!-- Interactive Feature Playground -->
+      <section id="playground">
+        <h2 class="sec-title">Try PING Features Live</h2>
+        <p class="sec-sub">
+          Test PING's signature interactions right in your browser.
+        </p>
+        <div class="play-tabs">
+          <button class="play-tab active" data-play="vault">
+            1. Secret Vault
+          </button>
+          <button class="play-tab" data-play="emoji">
+            2. Animated Emojis
+          </button>
+          <button class="play-tab" data-play="voice">3. Voice Notes</button>
+          <button class="play-tab" data-play="blur">4. Glass Mode</button>
+        </div>
+        <div class="glass play-panel" id="playPanel"></div>
+      </section>
+
+      <!-- Bento Feature Showcase -->
       <section id="features">
-        <h2 class="sec-title">Built for Speed & Privacy</h2>
-        <div class="grid-3">
+        <h2 class="sec-title">Everything You Expect, Elevated</h2>
+        <p class="sec-sub">
+          Built with Expo SDK 58, Reanimated, and Supabase Realtime.
+        </p>
+        <div class="bento">
           <div class="glass card">
             <h3>Instagram-Style Chat UI</h3>
             <p>
@@ -312,44 +777,100 @@
           <div class="glass card">
             <h3>Animated Apple Emojis</h3>
             <p>
-              Zero-load offline Apple sprite sheet with instant search and
-              60fps kinetic emoji bursts.
+              Zero-load offline Apple sprite sheet across 10 categories with
+              instant search.
             </p>
           </div>
           <div class="glass card">
-            <h3>Secret & Biometric Vault</h3>
+            <h3>Locked & Secret Chats</h3>
             <p>
-              Hidden search-bar unlock, SecureStore secret code, and automatic
-              fingerprint lock on background.
+              SecureStore PIN, fingerprint unlock, and automatic lock when
+              backgrounded.
             </p>
           </div>
           <div class="glass card">
             <h3>24h Status & Channels</h3>
             <p>
-              Share photo or text statuses with viewer receipts and react to
-              live broadcast channels.
+              Emerald story rings, viewer receipts, quick replies, and channel
+              reactions.
+            </p>
+          </div>
+          <div class="glass card">
+            <h3>Communities & RSVPs</h3>
+            <p>
+              Collapsible community cards, sub-chats, and live Going / Maybe
+              event counters.
             </p>
           </div>
           <div class="glass card">
             <h3>HD Voice & Video Calls</h3>
             <p>
-              Real-time call signaling with live camera video and a draggable
-              floating PiP call pill.
+              Realtime Supabase call signaling with draggable PiP minimize
+              overlay.
             </p>
           </div>
           <div class="glass card">
-            <h3>Voice Notes & Media</h3>
+            <h3>Camera & View Once</h3>
             <p>
-              1x/1.5x/2x voice note playback, View Once media, and live
-              interactive polls.
+              0.5x/1x/2x zoom viewfinder, gallery strip, and View Once media
+              locking.
+            </p>
+          </div>
+          <div class="glass card">
+            <h3>Offline Queue & Push</h3>
+            <p>
+              Auto-flushes unsent messages on reconnect + Expo Push deep-link
+              routing.
             </p>
           </div>
         </div>
       </section>
 
+      <!-- Comparison Table -->
+      <section>
+        <h2 class="sec-title">Why PING?</h2>
+        <div class="glass" style="border-radius: 22px; overflow: hidden">
+          <table class="comp-table">
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>PING (Emerald Flow 2.0)</th>
+                <th>Standard Apps</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Dark Glassmorphism UI</td>
+                <td style="color: var(--emerald)">✓ Native Frosted Glass</td>
+                <td style="color: var(--muted)">Flat / Dated</td>
+              </tr>
+              <tr>
+                <td>Offline Apple Emojis on Android</td>
+                <td style="color: var(--emerald)">✓ 0ms Local Sprite Sheet</td>
+                <td style="color: var(--muted)">System / Slow CDN</td>
+              </tr>
+              <tr>
+                <td>Hidden Search-Bar Secret Vault</td>
+                <td style="color: var(--emerald)">✓ SecureStore + Biometric</td>
+                <td style="color: var(--muted)">Visible Folder</td>
+              </tr>
+              <tr>
+                <td>Ads & Bloatware</td>
+                <td style="color: var(--emerald)">✓ Zero Ads, Zero Bloat</td>
+                <td style="color: var(--muted)">Sponsored Channels</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Install Guide & FAQ -->
       <section id="install">
         <h2 class="sec-title">How to Install APK on Android</h2>
-        <div class="grid-3">
+        <div
+          class="bento"
+          style="grid-template-columns: repeat(3, 1fr); margin-bottom: 36px"
+        >
           <div class="glass card">
             <h3>1. Download</h3>
             <p>Tap <strong>Download PING (.apk)</strong> above.</p>
@@ -357,8 +878,8 @@
           <div class="glass card">
             <h3>2. Allow</h3>
             <p>
-              Open the downloaded file and tap
-              <strong>Allow from this source</strong> if Android prompts.
+              Open the file and tap <strong>Allow from this source</strong> if
+              Android prompts.
             </p>
           </div>
           <div class="glass card">
@@ -366,7 +887,65 @@
             <p>Tap <strong>Install</strong> and sign in to start PINGing.</p>
           </div>
         </div>
+
+        <h2 class="sec-title" style="font-size: 24px">FAQ</h2>
+        <div class="faq-list">
+          <div class="glass faq-item">
+            <div class="faq-q">
+              <span>Is the PING APK safe to install?</span><span>+</span>
+            </div>
+            <div class="faq-a">
+              Yes! PING is built directly with Expo EAS from the open-source
+              GitHub repository and connects over HTTPS/WSS to Supabase.
+            </div>
+          </div>
+          <div class="glass faq-item">
+            <div class="faq-q">
+              <span>Why does Android ask to "Allow from this source"?</span>
+              <span>+</span>
+            </div>
+            <div class="faq-a">
+              Android shows this standard prompt for any APK installed outside
+              the Google Play Store.
+            </div>
+          </div>
+          <div class="glass faq-item">
+            <div class="faq-q">
+              <span>How do I unlock Secret Chats?</span><span>+</span>
+            </div>
+            <div class="faq-a">
+              Type your Secret Code directly into the Chats search bar to reveal
+              your locked conversations.
+            </div>
+          </div>
+        </div>
       </section>
+
+      <!-- Final CTA -->
+      <div class="glass final-cta">
+        <h2 style="font-size: 28px; margin-bottom: 10px">
+          Ready to Experience Emerald Flow 2.0?
+        </h2>
+        <p style="color: var(--muted); margin-bottom: 22px">
+          Download PING v1.0.0 for Android or explore the source on GitHub.
+        </p>
+        <div class="hero-actions" style="justify-content: center">
+          <a
+            id="finalDownload"
+            href="#"
+            download="PING-v1.0.0.apk"
+            class="cta-btn"
+          >
+            <span>Download PING (.apk)</span>
+          </a>
+          <a
+            href="https://github.com/Hamenath/chat-app"
+            target="_blank"
+            class="glass qr-btn"
+            >View on GitHub</a
+          >
+        </div>
+      </div>
 
       <footer>
         PING • Emerald Flow 2.0 •
@@ -377,11 +956,254 @@
       </footer>
     </div>
 
+    <!-- Mobile Sticky Bar -->
+    <div class="glass mobile-sticky">
+      <span style="font-weight: 700; font-size: 13px">PING v1.0.0</span>
+      <a id="stickyDownload" href="#" download="PING-v1.0.0.apk" class="nav-cta"
+        >Download APK</a
+      >
+    </div>
+
+    <!-- QR Modal -->
+    <div class="modal-bg" id="qrModal">
+      <div class="glass modal-card">
+        <h3 style="margin-bottom: 8px">Scan to Install PING</h3>
+        <p style="color: var(--muted); font-size: 12px; margin-bottom: 16px">
+          Point your Android camera at this QR code to download the APK.
+        </p>
+        <img
+          id="qrImg"
+          src=""
+          alt="PING APK QR Code"
+          style="
+            width: 190px;
+            height: 190px;
+            border-radius: 16px;
+            background: #fff;
+            padding: 8px;
+            margin-bottom: 16px;
+          "
+        />
+        <br />
+        <button id="closeQrBtn" class="nav-cta">Close</button>
+      </div>
+    </div>
+
     <script>
       const APK_DOWNLOAD_URL =
         "https://github.com/Hamenath/chat-app/releases/download/v1.0.0/ping-v1.0.0.apk";
-      document.getElementById("heroDownload").href = APK_DOWNLOAD_URL;
-      document.getElementById("navDownload").href = APK_DOWNLOAD_URL;
+      ["heroDownload", "navDownload", "finalDownload", "stickyDownload"].forEach(
+        (id) => {
+          const el = document.getElementById(id);
+          if (el) el.href = APK_DOWNLOAD_URL;
+        }
+      );
+
+      // QR Modal
+      const qrModal = document.getElementById("qrModal");
+      document.getElementById("openQrBtn").onclick = () => {
+        document.getElementById("qrImg").src =
+          "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" +
+          encodeURIComponent(APK_DOWNLOAD_URL);
+        qrModal.classList.add("open");
+      };
+      document.getElementById("closeQrBtn").onclick = () =>
+        qrModal.classList.remove("open");
+      qrModal.onclick = (e) => {
+        if (e.target === qrModal) qrModal.classList.remove("open");
+      };
+
+      // Hero Phone Simulator
+      const SIM_CHATS = [
+        {
+          id: "1",
+          name: "Mahsa Nasiri",
+          last: "Just got back from the studio!",
+          unread: 2,
+          group: false,
+        },
+        {
+          id: "2",
+          name: "Design Systems",
+          last: "Emerald Flow 2.0 looks crisp 🔥",
+          unread: 0,
+          group: true,
+        },
+        {
+          id: "3",
+          name: "Aarav K",
+          last: "Voice note (0:14)",
+          unread: 1,
+          group: false,
+        },
+      ];
+      let simFilter = "all";
+      let simQuery = "";
+      const simList = document.getElementById("simList");
+      const threadView = document.getElementById("threadView");
+      const threadMsgs = document.getElementById("threadMsgs");
+
+      function renderSimList() {
+        const items = SIM_CHATS.filter((c) => {
+          if (simFilter === "unread" && c.unread === 0) return false;
+          if (simFilter === "groups" && !c.group) return false;
+          if (simQuery && !c.name.toLowerCase().includes(simQuery)) return false;
+          return true;
+        });
+        simList.innerHTML = items
+          .map(
+            (c) => `
+          <div class="sim-row" data-id="${c.id}">
+            <div class="sim-avatar">${c.name[0]}</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:600;font-size:13px">${c.name}</div>
+              <div style="color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.last}</div>
+            </div>
+            ${
+              c.unread
+                ? `<span style="background:var(--emerald);color:#080c0a;font-size:10px;font-weight:800;padding:2px 6px;border-radius:9999px">${c.unread}</span>`
+                : ""
+            }
+          </div>`
+          )
+          .join("");
+        simList.querySelectorAll(".sim-row").forEach((row) => {
+          row.onclick = () => {
+            const chat = SIM_CHATS.find((x) => x.id === row.dataset.id);
+            document.getElementById("threadName").textContent = chat.name;
+            threadMsgs.innerHTML = `
+              <div class="bubble in" ondblclick="this.innerHTML+='<span class=heart-badge>❤️</span>'">${chat.last}</div>
+              <div class="bubble out" ondblclick="this.innerHTML+='<span class=heart-badge>❤️</span>'">Double-tap any message to ❤️!</div>
+            `;
+            threadView.classList.remove("hidden");
+          };
+        });
+      }
+      renderSimList();
+
+      document.getElementById("simSearch").oninput = (e) => {
+        simQuery = e.target.value.trim().toLowerCase();
+        renderSimList();
+      };
+      document.querySelectorAll(".sim-pill").forEach((p) => {
+        p.onclick = () => {
+          document
+            .querySelectorAll(".sim-pill")
+            .forEach((x) => x.classList.remove("active"));
+          p.classList.add("active");
+          simFilter = p.dataset.filter;
+          renderSimList();
+        };
+      });
+      document.querySelectorAll(".dock-btn").forEach((b) => {
+        b.onclick = () => {
+          document
+            .querySelectorAll(".dock-btn")
+            .forEach((x) => x.classList.remove("active"));
+          b.classList.add("active");
+          document.getElementById("simHeaderTitle").textContent = b.dataset.tab;
+        };
+      });
+      document.getElementById("threadBack").onclick = () =>
+        threadView.classList.add("hidden");
+      document.getElementById("threadSend").onclick = () => {
+        const inp = document.getElementById("threadInput");
+        if (!inp.value.trim()) return;
+        const div = document.createElement("div");
+        div.className = "bubble out";
+        div.textContent = inp.value.trim();
+        div.ondblclick = () =>
+          (div.innerHTML += '<span class="heart-badge">❤️</span>');
+        threadMsgs.appendChild(div);
+        inp.value = "";
+        threadMsgs.scrollTop = threadMsgs.scrollHeight;
+      };
+
+      // Interactive Playground
+      const playPanel = document.getElementById("playPanel");
+      function renderPlay(tab) {
+        if (tab === "vault") {
+          playPanel.innerHTML = `
+            <h3 style="margin-bottom:8px">Secret & Biometric Vault</h3>
+            <p style="color:var(--muted);font-size:13px;margin-bottom:14px">Type <strong>7788</strong> below to unlock hidden Secret Chats.</p>
+            <input id="vaultInp" class="sim-search" style="max-width:260px;margin:0 auto 14px;display:block;text-align:center" placeholder="Enter Secret Code (7788)" />
+            <div id="vaultRes" style="color:var(--muted);font-size:13px">🔒 Vault Locked</div>
+          `;
+          document.getElementById("vaultInp").oninput = (e) => {
+            const res = document.getElementById("vaultRes");
+            if (e.target.value.trim() === "7788") {
+              res.innerHTML =
+                '<span style="color:var(--emerald);font-weight:700">🔓 Secret Chats Unlocked (2 hidden chats revealed)</span>';
+            } else {
+              res.textContent = "🔒 Vault Locked";
+            }
+          };
+        } else if (tab === "emoji") {
+          playPanel.innerHTML = `
+            <h3 style="margin-bottom:8px">Zero-Load Animated Apple Emojis</h3>
+            <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Tap any emoji to trigger its spring burst.</p>
+            <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+              ${["❤️", "😂", "🔥", "🎉", "👍"]
+                .map((em) => `<button class="emoji-btn">${em}</button>`)
+                .join("")}
+            </div>
+          `;
+          playPanel.querySelectorAll(".emoji-btn").forEach((btn) => {
+            btn.onclick = () => {
+              btn.classList.remove("pop-anim");
+              void btn.offsetWidth;
+              btn.classList.add("pop-anim");
+            };
+          });
+        } else if (tab === "voice") {
+          playPanel.innerHTML = `
+            <h3 style="margin-bottom:8px">Voice Notes & Speed Control</h3>
+            <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Tap speed to cycle 1x → 1.5x → 2x.</p>
+            <div class="glass" style="display:inline-flex;align-items:center;gap:14px;padding:12px 20px;border-radius:9999px">
+              <span style="color:var(--emerald);font-weight:700">▶ 0:14</span>
+              <span style="letter-spacing:2px;color:var(--emerald)">▁▃▅▇▅▃▂▅▇▃▁</span>
+              <button id="speedBtn" class="nav-cta">1x</button>
+            </div>
+          `;
+          const speeds = ["1x", "1.5x", "2x"];
+          let idx = 0;
+          document.getElementById("speedBtn").onclick = (e) => {
+            idx = (idx + 1) % speeds.length;
+            e.target.textContent = speeds[idx];
+          };
+        } else {
+          playPanel.innerHTML = `
+            <h3 style="margin-bottom:8px">Glass Blur Performance Mode</h3>
+            <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Switch between Frosted Glass and Solid #101713 Battery Saver.</p>
+            <button id="blurToggle" class="nav-cta" style="margin-bottom:14px">Toggle Solid Mode</button>
+            <div id="blurSample" class="glass" style="padding:18px;border-radius:18px;max-width:340px;margin:0 auto">Sample Frosted Glass Card</div>
+          `;
+          let solid = false;
+          document.getElementById("blurToggle").onclick = () => {
+            solid = !solid;
+            const s = document.getElementById("blurSample");
+            s.style.background = solid ? "#101713" : "var(--surface)";
+            s.textContent = solid
+              ? "Solid #101713 Battery Saver Mode"
+              : "Sample Frosted Glass Card";
+          };
+        }
+      }
+      renderPlay("vault");
+      document.querySelectorAll(".play-tab").forEach((t) => {
+        t.onclick = () => {
+          document
+            .querySelectorAll(".play-tab")
+            .forEach((x) => x.classList.remove("active"));
+          t.classList.add("active");
+          renderPlay(t.dataset.play);
+        };
+      });
+
+      // FAQ Accordion
+      document.querySelectorAll(".faq-item").forEach((item) => {
+        item.onclick = () => item.classList.toggle("open");
+      });
     </script>
   </body>
 </html>
