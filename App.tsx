@@ -29,7 +29,7 @@ function RootNavigator() {
       )}
       {showIntro && (
         <IntroSplash
-          authLoading={loading}
+          isReady={!loading}
           onFinish={() => setShowIntro(false)}
         />
       )}

@@ -58,6 +58,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const fetchProfile = useCallback(async (userId: string) => {
     if (!isSupabaseConfigured) return;
+    await supabase
+      .from("profiles")
+      .update({ is_online: true, last_seen: new Date().toISOString() })
+      .eq("id", userId);
+
     const { data, error } = await supabase
       .from("profiles")
       .select(
@@ -147,17 +152,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ),
       };
     }
+
+    const cleanUsername = username?.trim() || null;
+    if (cleanUsername) {
+      const { data: existing } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("username", cleanUsername)
+        .maybeSingle<{ id: string }>();
+
+      if (existing) {
+        return { error: new Error(`${cleanUsername} is already taken.`) };
+      }
+    }
+
+    const cleanName = fullName?.trim() || "PING User";
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
+      options: {
+        data: {
+          full_name: cleanName,
+          username: cleanUsername,
+        },
+      },
     });
     if (error) return { error };
 
     if (data.user) {
       await supabase.from("profiles").upsert({
         id: data.user.id,
-        full_name: fullName?.trim() || "PING User",
-        username: username?.trim() || null,
+        full_name: cleanName,
+        username: cleanUsername,
+        is_online: true,
+        last_seen: new Date().toISOString(),
       });
       await fetchProfile(data.user.id);
     }
@@ -166,6 +194,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     if (!isSupabaseConfigured) return;
+    if (user) {
+      await supabase
+        .from("profiles")
+        .update({ is_online: false, last_seen: new Date().toISOString() })
+        .eq("id", user.id);
+    }
     await supabase.auth.signOut();
     setSession(null);
     setUser(null);
