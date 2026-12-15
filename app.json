@@ -67,7 +67,15 @@
       ],
       "expo-notifications",
       "expo-image",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false
+          }
+        }
+      ]
     ],
     "web": {
       "favicon": "./assets/favicon.png"
