@@ -114,7 +114,6 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   const [simTyping, setSimTyping] = useState(false);
   const [lightboxUri, setLightboxUri] = useState<string | null>(null);
   const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
-  const [activeSwipeMsgId, setActiveSwipeMsgId] = useState<string | null>(null);
   const [forwardMsg, setForwardMsg] = useState<MessageItem | null>(null);
   const [toastText, setToastText] = useState<string | null>(null);
   const [voiceElapsed, setVoiceElapsed] = useState(0);
@@ -689,10 +688,6 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
 
             return (
               <SwipeableMessageRow
-                messageId={item.id}
-                isMe={isMe}
-                isActive={activeSwipeMsgId === item.id}
-                onActivate={setActiveSwipeMsgId}
                 onReply={() =>
                   setReplyTo({
                     messageId: item.id,
@@ -700,7 +695,6 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                     text: item.text,
                   })
                 }
-                onShare={() => setForwardMsg(item)}
               >
                 <Animated.View
                   entering={FadeInUp.duration(200)}
@@ -709,12 +703,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                     isMe ? styles.bubbleRowRight : styles.bubbleRowLeft,
                   ]}
                 >
-                  <Pressable
-                    onPress={() => {
-                      if (activeSwipeMsgId) setActiveSwipeMsgId(null);
-                    }}
-                    onLongPress={() => setActionMsg(item)}
-                  >
+                  <Pressable onLongPress={() => setActionMsg(item)}>
                     {isMe ? (
                       <LinearGradient
                         colors={[

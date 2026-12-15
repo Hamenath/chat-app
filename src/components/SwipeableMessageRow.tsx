@@ -1,5 +1,5 @@
-import React, { useEffect } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import React from "react";
+import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { MaterialIcons } from "@expo/vector-icons";
 import Animated, {
@@ -10,105 +10,68 @@ import Animated, {
 } from "react-native-reanimated";
 
 interface SwipeableMessageRowProps {
-  messageId: string;
-  isMe: boolean;
-  isActive: boolean;
-  onActivate: (id: string | null) => void;
   onReply: () => void;
-  onShare: () => void;
   children: React.ReactNode;
 }
 
-const MAX_SWIPE = 88;
+const MAX_SWIPE = 68;
 const THRESHOLD = 42;
 
+/**
+ * WhatsApp-style swipe-right-to-reply wrapper:
+ * clamps horizontal translation within the row, shows a subtle emerald reply arrow,
+ * triggers Reply on threshold release, and springs smoothly back to 0.
+ */
 export function SwipeableMessageRow({
-  messageId,
-  isMe,
-  isActive,
-  onActivate,
   onReply,
-  onShare,
   children,
 }: SwipeableMessageRowProps) {
   const translateX = useSharedValue(0);
-
-  useEffect(() => {
-    if (!isActive && translateX.value !== 0) {
-      translateX.value = withSpring(0, { damping: 18, stiffness: 220 });
-    }
-  }, [isActive, translateX]);
+  const triggered = useSharedValue(false);
 
   const pan = Gesture.Pan()
-    .activeOffsetX([-16, 16])
+    .activeOffsetX([16, 999])
     .failOffsetY([-12, 12])
+    .onStart(() => {
+      triggered.value = false;
+    })
     .onUpdate((e) => {
-      if (isMe) {
-        const next = Math.max(-MAX_SWIPE, Math.min(0, e.translationX));
-        translateX.value = next;
-      } else {
-        const next = Math.min(MAX_SWIPE, Math.max(0, e.translationX));
-        translateX.value = next;
+      const next = Math.min(MAX_SWIPE, Math.max(0, e.translationX));
+      translateX.value = next;
+      if (next >= THRESHOLD && !triggered.value) {
+        triggered.value = true;
       }
     })
     .onEnd(() => {
-      const target = isMe ? -MAX_SWIPE : MAX_SWIPE;
-      if (Math.abs(translateX.value) >= THRESHOLD) {
-        translateX.value = withSpring(target, { damping: 16, stiffness: 200 });
-        runOnJS(onActivate)(messageId);
-      } else {
-        translateX.value = withSpring(0, { damping: 16, stiffness: 200 });
-        runOnJS(onActivate)(null);
+      if (translateX.value >= THRESHOLD || triggered.value) {
+        runOnJS(onReply)();
       }
+      translateX.value = withSpring(0, { damping: 18, stiffness: 240 });
+      triggered.value = false;
     });
 
   const bubbleAnimStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],
   }));
 
-  const actionsAnimStyle = useAnimatedStyle(() => {
-    const progress = Math.min(1, Math.abs(translateX.value) / THRESHOLD);
+  const replyArrowStyle = useAnimatedStyle(() => {
+    const progress = Math.min(1, translateX.value / THRESHOLD);
     return {
       opacity: progress,
-      transform: [{ scale: 0.75 + 0.25 * progress }],
+      transform: [
+        { scale: 0.6 + 0.4 * progress },
+        { translateX: Math.min(10, progress * 10) },
+      ],
     };
   });
 
-  const closeAndRun = (fn: () => void) => {
-    translateX.value = withSpring(0, { damping: 18, stiffness: 220 });
-    onActivate(null);
-    fn();
-  };
-
   return (
     <View style={styles.rowContainer}>
-      {/* Compact Reply & Share Action Buttons */}
       <Animated.View
-        pointerEvents={isActive ? "auto" : "none"}
-        style={[
-          styles.actionsWrap,
-          isMe ? styles.actionsRight : styles.actionsLeft,
-          actionsAnimStyle,
-        ]}
+        pointerEvents="none"
+        style={[styles.replyBadge, replyArrowStyle]}
       >
-        <Pressable
-          onPress={() => closeAndRun(onReply)}
-          accessibilityLabel="Reply to message"
-          style={({ pressed }) => [styles.actionBtn, pressed && styles.pressed]}
-        >
-          <MaterialIcons name="reply" size={18} color="#080C0A" />
-        </Pressable>
-        <Pressable
-          onPress={() => closeAndRun(onShare)}
-          accessibilityLabel="Share or forward message"
-          style={({ pressed }) => [
-            styles.actionBtn,
-            styles.shareBtn,
-            pressed && styles.pressed,
-          ]}
-        >
-          <MaterialIcons name="forward" size={18} color="#F5F8F6" />
-        </Pressable>
+        <MaterialIcons name="reply" size={18} color="#080C0A" />
       </Animated.View>
 
       <GestureDetector gesture={pan}>
@@ -130,33 +93,15 @@ const styles = StyleSheet.create({
   bubbleClip: {
     width: "100%",
   },
-  actionsWrap: {
+  replyBadge: {
     position: "absolute",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    zIndex: 2,
-  },
-  actionsLeft: {
-    left: 4,
-  },
-  actionsRight: {
-    right: 4,
-  },
-  actionBtn: {
-    width: 36,
-    height: 36,
+    left: 6,
+    width: 32,
+    height: 32,
     borderRadius: 9999,
     backgroundColor: "#00D68F",
     alignItems: "center",
     justifyContent: "center",
-  },
-  shareBtn: {
-    backgroundColor: "#17211B",
-    borderWidth: 1,
-    borderColor: "rgba(0, 214, 143, 0.35)",
-  },
-  pressed: {
-    transform: [{ scale: 0.92 }],
+    zIndex: 1,
   },
 });
