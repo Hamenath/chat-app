@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(0, 214, 143, 0.40)",
+    borderColor: "rgba(255, 255, 255, 0.14)",
   },
   logo: {
     width: "100%",

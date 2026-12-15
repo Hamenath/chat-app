@@ -1309,16 +1309,16 @@ const styles = StyleSheet.create({
   sentBubble: {
     borderBottomRightRadius: 6,
     borderWidth: 1,
-    borderColor: "rgba(0, 214, 143, 0.35)",
+    borderColor: "rgba(255, 255, 255, 0.12)",
   },
   receivedBubble: {
     borderBottomLeftRadius: 6,
     backgroundColor: "#101713",
     borderWidth: 1,
-    borderColor: "rgba(0, 214, 143, 0.16)",
+    borderColor: "rgba(255, 255, 255, 0.10)",
   },
   highlightedBubble: {
-    borderColor: "#00D68F",
+    borderColor: "rgba(255, 255, 255, 0.45)",
     borderWidth: 1.5,
   },
   bubbleInner: { gap: 4 },

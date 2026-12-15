@@ -52,14 +52,12 @@ const styles = StyleSheet.create({
     backgroundColor: EMERALD_FLOW.glassSurface,
     borderWidth: 1,
     borderColor: EMERALD_FLOW.glassBorder,
-    borderTopColor: EMERALD_FLOW.emeraldBorder,
   },
   androidGlass: {
     overflow: "hidden",
     backgroundColor: "rgba(16, 23, 19, 0.86)",
     borderWidth: 1,
     borderColor: EMERALD_FLOW.glassBorder,
-    borderTopColor: EMERALD_FLOW.emeraldBorder,
   },
   solidFallback: {
     overflow: "hidden",

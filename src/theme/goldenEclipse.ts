@@ -23,9 +23,9 @@ export const EMERALD_FLOW = {
 
   // Borders
   glassBorder: "rgba(255, 255, 255, 0.10)",
-  goldenBorder: "rgba(0, 214, 143, 0.30)",
-  emeraldBorder: "rgba(0, 214, 143, 0.30)",
-  goldenSoft: "rgba(0, 214, 143, 0.14)",
+  goldenBorder: "rgba(255, 255, 255, 0.12)",
+  emeraldBorder: "rgba(255, 255, 255, 0.12)",
+  goldenSoft: "rgba(255, 255, 255, 0.06)",
 
   // Semantic
   danger: "#FF4D5E",
