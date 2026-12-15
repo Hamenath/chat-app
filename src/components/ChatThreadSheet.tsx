@@ -397,6 +397,11 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.messagesList}
           showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <GlassSurface glassEnabled={glassEnabled} style={styles.datePill}>
+              <Text style={styles.datePillText}>TODAY</Text>
+            </GlassSurface>
+          }
           renderItem={({ item }) => {
             const isMe = item.sender === "me";
             const totalPollVotes =
@@ -1233,6 +1238,19 @@ const styles = StyleSheet.create({
   },
   pinnedText: { color: "#F5F5F5", fontSize: 13, flex: 1 },
   messagesList: { paddingHorizontal: 14, paddingVertical: 12, gap: 10 },
+  datePill: {
+    alignSelf: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 9999,
+    marginBottom: 4,
+  },
+  datePillText: {
+    color: "#A3AEA7",
+    fontSize: 11,
+    fontWeight: "600",
+    letterSpacing: 1,
+  },
   swipeReplyIcon: {
     justifyContent: "center",
     paddingHorizontal: 14,
