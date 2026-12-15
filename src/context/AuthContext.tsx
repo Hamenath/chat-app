@@ -59,9 +59,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const fetchProfile = useCallback(async (authUser: User) => {
     if (!isSupabaseConfigured) return;
+<<<<<<< HEAD
     const nowIso = new Date().toISOString();
 
     const { data: existing } = await supabase
+=======
+    await supabase
+      .from("profiles")
+      .update({ is_online: true, last_seen: new Date().toISOString() })
+      .eq("id", userId);
+
+    const { data, error } = await supabase
+>>>>>>> dc04e67ff926fb152b4f67bc22d077c57d3e3af9
       .from("profiles")
       .select(
         "id, username, full_name, bio, avatar_url, cover_url, status_text, last_seen, is_online, privacy_settings, push_token"
@@ -254,7 +263,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (error) return { error };
 
     if (data.user) {
+<<<<<<< HEAD
       await fetchProfile(data.user);
+=======
+      await supabase.from("profiles").upsert({
+        id: data.user.id,
+        full_name: cleanName,
+        username: cleanUsername,
+        is_online: true,
+        last_seen: new Date().toISOString(),
+      });
+      await fetchProfile(data.user.id);
+>>>>>>> dc04e67ff926fb152b4f67bc22d077c57d3e3af9
     }
     return { error: null };
   };
