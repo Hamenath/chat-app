@@ -1,6 +1,8 @@
-# GlassChat — Editorial Liquid Glass Messaging App (React Native / Expo)
+# PING — Emerald Flow 2.0 Messaging App (React Native / Expo)
 
-> A full-bleed **React Native (Expo)** dark-mode **Liquid Glass** messaging app for Android & iOS — featuring native `expo-blur` glassmorphism, `react-native-reanimated` transitions, and edge-to-edge safe-area support.
+> A full-bleed **React Native (Expo)** dark-mode **Emerald Flow 2.0** glassmorphism messaging app for Android & iOS — featuring **PING** animated intro, Apple iOS emojis, `react-native-reanimated` transitions, and edge-to-edge safe-area support.
+
+[![Download Android APK](https://img.shields.io/badge/Download_APK-Android_Release-00D68F?style=for-the-badge&logo=android&logoColor=080C0A)](https://expo.dev/artifacts/eas/u1SlQl_LIjr0OBi_viXGlVaMm-vza6-GpBNq8nthQ3k.apk)
 
 ![Expo](https://img.shields.io/badge/Expo-SDK_58-000020?style=flat-square&logo=expo)
 ![React Native](https://img.shields.io/badge/React_Native-0.88-61DAFB?style=flat-square&logo=react)
