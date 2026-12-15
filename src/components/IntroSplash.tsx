@@ -15,41 +15,81 @@ interface IntroSplashProps {
 }
 
 export function IntroSplash({ onFinish }: IntroSplashProps) {
-  const logoScale = useSharedValue(0.72);
+  const logoScale = useSharedValue(0.55);
+  const logoRotate = useSharedValue(-6);
   const logoOpacity = useSharedValue(0);
-  const ringScale = useSharedValue(0.85);
-  const ringOpacity = useSharedValue(0);
+
+  const ring1Scale = useSharedValue(0.8);
+  const ring1Opacity = useSharedValue(0);
+  const ring2Scale = useSharedValue(0.8);
+  const ring2Opacity = useSharedValue(0);
+
   const titleOpacity = useSharedValue(0);
-  const titleY = useSharedValue(14);
+  const titleY = useSharedValue(18);
+  const tagOpacity = useSharedValue(0);
 
   useEffect(() => {
-    logoOpacity.value = withTiming(1, { duration: 420 });
-    logoScale.value = withSpring(1, { damping: 12, stiffness: 140 });
+    logoOpacity.value = withTiming(1, { duration: 380 });
+    logoScale.value = withSequence(
+      withSpring(1.06, { damping: 10, stiffness: 160 }),
+      withSpring(1, { damping: 14, stiffness: 140 })
+    );
+    logoRotate.value = withSpring(0, { damping: 12, stiffness: 120 });
 
-    ringOpacity.value = withDelay(
-      180,
+    ring1Opacity.value = withDelay(
+      140,
       withSequence(
-        withTiming(0.55, { duration: 450 }),
-        withTiming(0.15, { duration: 550 })
+        withTiming(0.65, { duration: 350 }),
+        withTiming(0, { duration: 750 })
       )
     );
-    ringScale.value = withDelay(180, withTiming(1.35, { duration: 950 }));
+    ring1Scale.value = withDelay(140, withTiming(1.65, { duration: 1100 }));
 
-    titleOpacity.value = withDelay(260, withTiming(1, { duration: 420 }));
-    titleY.value = withDelay(260, withSpring(0, { damping: 14 }));
+    ring2Opacity.value = withDelay(
+      340,
+      withSequence(
+        withTiming(0.45, { duration: 350 }),
+        withTiming(0, { duration: 750 })
+      )
+    );
+    ring2Scale.value = withDelay(340, withTiming(1.9, { duration: 1100 }));
 
-    const timer = setTimeout(onFinish, 1650);
+    titleOpacity.value = withDelay(280, withTiming(1, { duration: 420 }));
+    titleY.value = withDelay(280, withSpring(0, { damping: 14 }));
+    tagOpacity.value = withDelay(480, withTiming(1, { duration: 420 }));
+
+    const timer = setTimeout(onFinish, 1900);
     return () => clearTimeout(timer);
-  }, [logoOpacity, logoScale, ringOpacity, ringScale, titleOpacity, titleY, onFinish]);
+  }, [
+    logoOpacity,
+    logoScale,
+    logoRotate,
+    ring1Opacity,
+    ring1Scale,
+    ring2Opacity,
+    ring2Scale,
+    titleOpacity,
+    titleY,
+    tagOpacity,
+    onFinish,
+  ]);
 
   const logoStyle = useAnimatedStyle(() => ({
     opacity: logoOpacity.value,
-    transform: [{ scale: logoScale.value }],
+    transform: [
+      { scale: logoScale.value },
+      { rotate: `${logoRotate.value}deg` },
+    ],
   }));
 
-  const ringStyle = useAnimatedStyle(() => ({
-    opacity: ringOpacity.value,
-    transform: [{ scale: ringScale.value }],
+  const ring1Style = useAnimatedStyle(() => ({
+    opacity: ring1Opacity.value,
+    transform: [{ scale: ring1Scale.value }],
+  }));
+
+  const ring2Style = useAnimatedStyle(() => ({
+    opacity: ring2Opacity.value,
+    transform: [{ scale: ring2Scale.value }],
   }));
 
   const titleStyle = useAnimatedStyle(() => ({
@@ -57,10 +97,15 @@ export function IntroSplash({ onFinish }: IntroSplashProps) {
     transform: [{ translateY: titleY.value }],
   }));
 
+  const tagStyle = useAnimatedStyle(() => ({
+    opacity: tagOpacity.value,
+  }));
+
   return (
-    <Animated.View exiting={FadeOut.duration(320)} style={styles.overlay}>
+    <Animated.View exiting={FadeOut.duration(340)} style={styles.overlay}>
       <View style={styles.center}>
-        <Animated.View style={[styles.pulseRing, ringStyle]} />
+        <Animated.View style={[styles.pulseRing, ring2Style]} />
+        <Animated.View style={[styles.pulseRing, ring1Style]} />
         <Animated.View style={[styles.logoWrap, logoStyle]}>
           <Image
             source={require("../../assets/icon.png")}
@@ -70,6 +115,9 @@ export function IntroSplash({ onFinish }: IntroSplashProps) {
         </Animated.View>
         <Animated.View style={titleStyle}>
           <Text style={styles.brand}>PING</Text>
+        </Animated.View>
+        <Animated.View style={tagStyle}>
+          <Text style={styles.tagline}>EMERALD FLOW</Text>
         </Animated.View>
       </View>
     </Animated.View>
@@ -91,7 +139,7 @@ const styles = StyleSheet.create({
   center: {
     alignItems: "center",
     justifyContent: "center",
-    gap: 18,
+    gap: 12,
   },
   pulseRing: {
     position: "absolute",
@@ -108,7 +156,7 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(0, 214, 143, 0.35)",
+    borderColor: "rgba(0, 214, 143, 0.40)",
   },
   logo: {
     width: "100%",
@@ -116,8 +164,15 @@ const styles = StyleSheet.create({
   },
   brand: {
     color: "#F5F8F6",
-    fontSize: 30,
+    fontSize: 32,
     fontWeight: "700",
-    letterSpacing: 8,
+    letterSpacing: 9,
+    marginTop: 6,
+  },
+  tagline: {
+    color: "#00D68F",
+    fontSize: 11,
+    fontWeight: "600",
+    letterSpacing: 4,
   },
 });
