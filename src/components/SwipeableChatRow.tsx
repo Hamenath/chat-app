@@ -259,8 +259,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     minHeight: 74,
     justifyContent: "center",
-    backgroundColor: "rgba(253, 224, 71, 0.16)",
-    borderColor: "rgba(253, 224, 71, 0.42)",
+    backgroundColor: "rgba(0, 214, 143, 0.16)",
+    borderColor: "rgba(0, 214, 143, 0.42)",
     borderWidth: 1,
   },
   chatRowPlain: {

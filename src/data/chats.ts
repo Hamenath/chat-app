@@ -8,7 +8,8 @@ export type MessageType =
   | "voice"
   | "poll"
   | "viewOnce"
-  | "event";
+  | "event"
+  | "document";
 
 export interface PollOption {
   id: string;
@@ -45,9 +46,14 @@ export interface MessageItem {
   starred?: boolean;
   pinned?: boolean;
   edited?: boolean;
+  forwarded?: boolean;
+  forwardedFrom?: string;
   deletedForEveryone?: boolean;
   replyTo?: ReplyPreview;
   imageUri?: string;
+  fileName?: string;
+  fileSize?: string;
+  fileExt?: string;
   durationSec?: number;
   transcription?: string;
   pollOptions?: PollOption[];

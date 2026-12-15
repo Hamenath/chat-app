@@ -834,7 +834,7 @@ const styles = StyleSheet.create({
   },
   peekBubbleMe: {
     alignSelf: "flex-end",
-    backgroundColor: "rgba(253, 224, 71, 0.28)",
+    backgroundColor: "rgba(0, 214, 143, 0.28)",
   },
   peekBubbleText: { color: "#F5F5F5", fontSize: 13.5 },
   peekActions: {

@@ -135,9 +135,9 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   };
 
   const WALLPAPER_GLOWS = [
-    ["rgba(253, 224, 71, 0.22)", "rgba(56, 189, 248, 0.16)"],
+    ["rgba(0, 214, 143, 0.22)", "rgba(56, 189, 248, 0.16)"],
     ["rgba(168, 85, 247, 0.22)", "rgba(236, 72, 153, 0.16)"],
-    ["rgba(18, 140, 126, 0.24)", "rgba(253, 224, 71, 0.18)"],
+    ["rgba(18, 140, 126, 0.24)", "rgba(0, 214, 143, 0.18)"],
   ];
 
   const borderProgress = useSharedValue(0);
@@ -409,6 +409,15 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
 
             const bubbleContent = (
               <View style={styles.bubbleInner}>
+                {item.forwarded && (
+                  <View style={styles.forwardedRow}>
+                    <MaterialIcons name="forward" size={13} color="#8CF5C5" />
+                    <Text style={styles.forwardedText}>
+                      Forwarded{item.forwardedFrom ? ` · ${item.forwardedFrom}` : ""}
+                    </Text>
+                  </View>
+                )}
+
                 {item.replyTo && (
                   <Pressable
                     onPress={() => {
@@ -445,6 +454,27 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                   </Pressable>
                 )}
 
+                {item.type === "document" && (
+                  <View style={styles.docCard}>
+                    <View style={styles.docIconBox}>
+                      <MaterialIcons
+                        name="description"
+                        size={22}
+                        color="#080C0A"
+                      />
+                    </View>
+                    <View style={styles.docMeta}>
+                      <Text style={styles.docName} numberOfLines={1}>
+                        {item.fileName ?? item.text}
+                      </Text>
+                      <Text style={styles.docSize}>
+                        {(item.fileExt ?? "PDF").toUpperCase()} ·{" "}
+                        {item.fileSize ?? "1.4 MB"}
+                      </Text>
+                    </View>
+                  </View>
+                )}
+
                 {item.type === "voice" && (
                   <View style={styles.voiceWrap}>
                     <View style={styles.voiceRow}>
@@ -461,7 +491,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                             playingVoiceId === item.id ? "pause" : "play-arrow"
                           }
                           size={20}
-                          color="#0A0A0A"
+                          color="#080C0A"
                         />
                       </Pressable>
                       <View style={styles.waveform}>
@@ -492,22 +522,29 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                         <Text style={styles.speedText}>{voiceSpeed}</Text>
                       </Pressable>
                     </View>
-                    {item.transcription && (
-                      <Pressable
-                        onPress={() =>
-                          setTranscribedIds((prev) => ({
-                            ...prev,
-                            [item.id]: !prev[item.id],
-                          }))
-                        }
-                      >
-                        <Text style={styles.transcribeLink}>
-                          {transcribedIds[item.id]
-                            ? item.transcription
-                            : "Transcribe"}
-                        </Text>
-                      </Pressable>
-                    )}
+                    <View style={styles.voiceBottomRow}>
+                      <Text style={styles.voiceDuration}>
+                        {playingVoiceId === item.id
+                          ? `0:${String(voiceElapsed % 60).padStart(2, "0")} / 0:${String(item.durationSec ?? 12).padStart(2, "0")}`
+                          : `0:${String(item.durationSec ?? 12).padStart(2, "0")}`}
+                      </Text>
+                      {item.transcription && (
+                        <Pressable
+                          onPress={() =>
+                            setTranscribedIds((prev) => ({
+                              ...prev,
+                              [item.id]: !prev[item.id],
+                            }))
+                          }
+                        >
+                          <Text style={styles.transcribeLink}>
+                            {transcribedIds[item.id]
+                              ? item.transcription
+                              : "Transcribe"}
+                          </Text>
+                        </Pressable>
+                      )}
+                    </View>
                   </View>
                 )}
 
@@ -675,21 +712,27 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                     {isMe ? (
                       <LinearGradient
                         colors={[
-                          "rgba(253, 224, 71, 0.72)",
-                          "rgba(18, 140, 126, 0.78)",
+                          "rgba(0, 214, 143, 0.34)",
+                          "rgba(8, 127, 91, 0.48)",
                         ]}
-                        style={[styles.bubbleBase, styles.sentBubble]}
+                        style={[
+                          styles.bubbleBase,
+                          styles.sentBubble,
+                          highlightedMsgId === item.id && styles.highlightedBubble,
+                        ]}
                       >
                         {bubbleContent}
                       </LinearGradient>
                     ) : (
-                      <GlassSurface
-                        glassEnabled={glassEnabled}
-                        intensity={28}
-                        style={[styles.bubbleBase, styles.receivedBubble]}
+                      <View
+                        style={[
+                          styles.bubbleBase,
+                          styles.receivedBubble,
+                          highlightedMsgId === item.id && styles.highlightedBubble,
+                        ]}
                       >
                         {bubbleContent}
-                      </GlassSurface>
+                      </View>
                     )}
                   </Pressable>
                 </Animated.View>
@@ -747,7 +790,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
             {[
               { label: "Photo", icon: "photo-library" as const, color: "#38BDF8", onPress: handlePickPhoto },
               { label: "Video", icon: "videocam" as const, color: "#A855F7", onPress: handlePickPhoto },
-              { label: "File", icon: "insert-drive-file" as const, color: "#60A5FA", onPress: () => { setAttachOpen(false); sendMessage(chat.id, { sender: "me", type: "text", text: "📄 Design_Spec_v2.pdf" }); } },
+              { label: "File", icon: "insert-drive-file" as const, color: "#00D68F", onPress: () => { setAttachOpen(false); sendMessage(chat.id, { sender: "me", type: "document", text: "Design_Spec_v2.pdf", fileName: "Design_Spec_v2.pdf", fileExt: "PDF", fileSize: "2.4 MB" }); } },
               { label: "Location", icon: "location-on" as const, color: "#00D68F", onPress: () => { setAttachOpen(false); sendMessage(chat.id, { sender: "me", type: "text", text: "📍 San Francisco, CA" }); } },
               { label: "Contact", icon: "person" as const, color: "#F59E0B", onPress: () => { setAttachOpen(false); sendMessage(chat.id, { sender: "me", type: "text", text: "👤 Mahsa Nasiri (@mahsa.studio)" }); } },
               { label: "Poll", icon: "poll" as const, color: "#FACC15", onPress: handleSendPoll },
@@ -833,7 +876,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                 <LinearGradient
                   colors={[
                     "transparent",
-                    "rgba(253, 224, 71, 0.95)",
+                    "rgba(0, 214, 143, 0.95)",
                     "rgba(56, 189, 248, 0.95)",
                     "transparent",
                   ]}
@@ -1035,6 +1078,11 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                       type: forwardMsg.type === "voice" ? "text" : forwardMsg.type,
                       text: forwardMsg.text,
                       imageUri: forwardMsg.imageUri,
+                      fileName: forwardMsg.fileName,
+                      fileSize: forwardMsg.fileSize,
+                      fileExt: forwardMsg.fileExt,
+                      forwarded: true,
+                      forwardedFrom: chat.name,
                     });
                     setForwardMsg(null);
                     showToast(`Forwarded to ${target.name}`);
@@ -1266,10 +1314,62 @@ const styles = StyleSheet.create({
   sentBubble: {
     borderBottomRightRadius: 6,
     borderWidth: 1,
-    borderColor: "rgba(253, 224, 71, 0.35)",
+    borderColor: "rgba(0, 214, 143, 0.35)",
   },
-  receivedBubble: { borderBottomLeftRadius: 6 },
+  receivedBubble: {
+    borderBottomLeftRadius: 6,
+    backgroundColor: "#101713",
+    borderWidth: 1,
+    borderColor: "rgba(0, 214, 143, 0.16)",
+  },
+  highlightedBubble: {
+    borderColor: "#00D68F",
+    borderWidth: 1.5,
+  },
   bubbleInner: { gap: 4 },
+  forwardedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginBottom: 2,
+  },
+  forwardedText: {
+    color: "#8CF5C5",
+    fontSize: 11,
+    fontStyle: "italic",
+    fontWeight: "500",
+  },
+  docCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: "rgba(8, 12, 10, 0.45)",
+    borderRadius: 12,
+    padding: 10,
+    minWidth: 210,
+  },
+  docIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: "#00D68F",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  docMeta: { flex: 1 },
+  docName: { color: "#F5F8F6", fontSize: 14, fontWeight: "600" },
+  docSize: { color: "#A3AEA7", fontSize: 11.5, marginTop: 1 },
+  voiceBottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  voiceDuration: {
+    color: "#A3AEA7",
+    fontSize: 11,
+    fontVariant: ["tabular-nums"],
+  },
   replyQuote: {
     borderLeftWidth: 3,
     borderLeftColor: "#00D68F",
@@ -1339,7 +1439,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     backgroundColor: "rgba(255,255,255,0.15)",
   },
-  pollBarActive: { backgroundColor: "rgba(253, 224, 71,0.35)" },
+  pollBarActive: { backgroundColor: "rgba(0, 214, 143, 0.35)" },
   pollLabel: { color: "#FFFFFF", fontSize: 13, fontWeight: "500" },
   pollVotes: { color: "#E5E5E5", fontSize: 12 },
   viewOnceRow: { flexDirection: "row", alignItems: "center", gap: 8 },

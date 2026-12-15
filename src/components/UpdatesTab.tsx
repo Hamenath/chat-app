@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     backgroundColor: "rgba(255,255,255,0.08)",
   },
-  reactionChipActive: { backgroundColor: "rgba(253, 224, 71,0.28)" },
+  reactionChipActive: { backgroundColor: "rgba(0, 214, 143,0.28)" },
   reactionChipText: { color: "#F5F5F5", fontSize: 12 },
   storyModal: {
     position: "absolute",
