@@ -9,12 +9,28 @@
     "backgroundColor": "#080C0A",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.glasschat.app"
+      "bundleIdentifier": "com.ping.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "PING uses your camera to take photos and videos and make video calls.",
+        "NSMicrophoneUsageDescription": "PING uses your microphone for voice messages and calls.",
+        "NSPhotoLibraryUsageDescription": "PING accesses your photo library to share media and update your profile.",
+        "NSFaceIDUsageDescription": "PING uses Face ID to unlock locked chats."
+      }
     },
     "android": {
-      "package": "com.glasschat.app",
+      "package": "com.ping.app",
       "versionCode": 1,
       "edgeToEdgeEnabled": true,
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO",
+        "READ_MEDIA_AUDIO",
+        "POST_NOTIFICATIONS",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#080C0A",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -23,6 +39,34 @@
       },
       "predictiveBackGestureEnabled": false
     },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow PING to access your camera."
+        }
+      ],
+      [
+        "expo-av",
+        {
+          "microphonePermission": "Allow PING to access your microphone."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow PING to access your photos."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow PING to unlock locked chats with biometrics."
+        }
+      ],
+      "expo-notifications"
+    ],
     "web": {
       "favicon": "./assets/favicon.png"
     },
