@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   FlatList,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -33,10 +34,10 @@ import { GlassSurface } from "./GlassSurface";
 import { ChatInfoSheet } from "./ChatInfoSheet";
 import { SwipeableMessageRow } from "./SwipeableMessageRow";
 import {
-  APPLE_EMOJI_CATEGORIES,
   AppleEmojiIcon,
   AppleEmojiText,
 } from "./AppleEmojiText";
+import { AppleEmojiPicker } from "./AppleEmojiPicker";
 
 interface ChatThreadSheetProps {
   chat: ChatItem | null;
@@ -102,6 +103,10 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   const [actionMsg, setActionMsg] = useState<MessageItem | null>(null);
   const [attachOpen, setAttachOpen] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [reactPickerMsgId, setReactPickerMsgId] = useState<string | null>(null);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const [tappedTimestampId, setTappedTimestampId] = useState<string | null>(null);
+  const lastTapRef = useRef<{ id: string; time: number } | null>(null);
   const [viewOnceMode, setViewOnceMode] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
@@ -402,8 +407,46 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
               <Text style={styles.datePillText}>TODAY</Text>
             </GlassSurface>
           }
-          renderItem={({ item }) => {
+          renderItem={({ item, index }) => {
             const isMe = item.sender === "me";
+            const prevMsg = index > 0 ? chat.messages[index - 1] : undefined;
+            const nextMsg =
+              index < chat.messages.length - 1
+                ? chat.messages[index + 1]
+                : undefined;
+            const samePrev = prevMsg?.sender === item.sender;
+            const sameNext = nextMsg?.sender === item.sender;
+            const isLastReadOutgoing =
+              isMe &&
+              item.status === "read" &&
+              index === chat.messages.length - 1;
+            const groupRadiusStyle = isMe
+              ? {
+                  borderRadius: 22,
+                  borderTopRightRadius: samePrev ? 6 : 22,
+                  borderBottomRightRadius: sameNext ? 6 : 22,
+                }
+              : {
+                  borderRadius: 22,
+                  borderTopLeftRadius: samePrev ? 6 : 22,
+                  borderBottomLeftRadius: sameNext ? 6 : 22,
+                };
+            const handleBubblePress = () => {
+              const now = Date.now();
+              if (
+                lastTapRef.current &&
+                lastTapRef.current.id === item.id &&
+                now - lastTapRef.current.time < 280
+              ) {
+                lastTapRef.current = null;
+                reactToMessage(chat.id, item.id, "❤️");
+                return;
+              }
+              lastTapRef.current = { id: item.id, time: now };
+              setTappedTimestampId((prev) =>
+                prev === item.id ? null : item.id
+              );
+            };
             const totalPollVotes =
               item.pollOptions?.reduce((acc, o) => acc + o.votes, 0) ?? 0;
 
@@ -661,16 +704,23 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                   />
                 )}
 
-                <View style={styles.msgFooter}>
+                <View
+                  style={[
+                    styles.msgFooter,
+                    tappedTimestampId !== item.id && { opacity: 0.72 },
+                  ]}
+                >
                   {item.edited && <Text style={styles.editedTag}>Edited</Text>}
                   {item.starred && (
                     <MaterialIcons name="star" size={12} color="#FACC15" />
                   )}
-                  <Text style={styles.msgTime}>{item.time}</Text>
-                  {isMe && !item.deletedForEveryone && (
+                  {(tappedTimestampId === item.id || item.edited || item.starred) && (
+                    <Text style={styles.msgTime}>{item.time}</Text>
+                  )}
+                  {isMe && !item.deletedForEveryone && !isLastReadOutgoing && (
                     <MaterialIcons
                       name={item.status === "sent" ? "check" : "done-all"}
-                      size={14}
+                      size={13}
                       color={item.status === "read" ? "#38BDF8" : "#E5E5E5"}
                     />
                   )}
@@ -701,21 +751,37 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                   style={[
                     styles.bubbleRow,
                     isMe ? styles.bubbleRowRight : styles.bubbleRowLeft,
+                    { marginBottom: sameNext ? 2 : 12 },
                   ]}
                 >
-                  <Pressable onLongPress={() => setActionMsg(item)}>
-                    {isMe ? (
-                      <LinearGradient
-                        colors={[
-                          "rgba(0, 214, 143, 0.34)",
-                          "rgba(8, 127, 91, 0.48)",
-                        ]}
-                        style={[
-                          styles.bubbleBase,
-                          styles.sentBubble,
-                          highlightedMsgId === item.id && styles.highlightedBubble,
-                        ]}
-                      >
+                  {!isMe && (
+                    <View style={{ width: 26, marginRight: 6, justifyContent: "flex-end" }}>
+                      {!sameNext && (
+                        <Image
+                          source={{ uri: chat.avatar }}
+                          style={{ width: 24, height: 24, borderRadius: 12 }}
+                        />
+                      )}
+                    </View>
+                  )}
+                  <View style={{ maxWidth: "80%" }}>
+                    <Pressable
+                      onPress={handleBubblePress}
+                      onLongPress={() => setActionMsg(item)}
+                    >
+                      {isMe ? (
+                        <LinearGradient
+                          colors={[
+                            "rgba(0, 214, 143, 0.34)",
+                            "rgba(8, 127, 91, 0.48)",
+                          ]}
+                          style={[
+                            styles.bubbleBase,
+                            styles.sentBubble,
+                            groupRadiusStyle,
+                            highlightedMsgId === item.id && styles.highlightedBubble,
+                          ]}
+                        >
                         {bubbleContent}
                       </LinearGradient>
                     ) : (
@@ -723,13 +789,29 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                         style={[
                           styles.bubbleBase,
                           styles.receivedBubble,
+                          groupRadiusStyle,
                           highlightedMsgId === item.id && styles.highlightedBubble,
                         ]}
                       >
                         {bubbleContent}
                       </View>
                     )}
-                  </Pressable>
+                    </Pressable>
+                    {isLastReadOutgoing && (
+                      <Text
+                        style={{
+                          color: "#A3AEA7",
+                          fontSize: 11,
+                          fontWeight: "500",
+                          alignSelf: "flex-end",
+                          marginTop: 3,
+                          marginRight: 4,
+                        }}
+                      >
+                        Seen
+                      </Text>
+                    )}
+                  </View>
                 </Animated.View>
               </SwipeableMessageRow>
             );
@@ -802,64 +884,40 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
           </GlassSurface>
         )}
 
-        {/* Apple iOS Emoji Picker Tray (Categorized Sections) */}
-        {emojiOpen && (
-          <GlassSurface glassEnabled={glassEnabled} style={styles.emojiTray}>
-            <Text style={styles.emojiSectionLabel}>QUICK REACT</Text>
-            <View style={styles.quickReactRow}>
-              {QUICK_REACTIONS.map((em) => (
-                <Pressable
-                  key={`qr-${em}`}
-                  onPress={() => {
-                    sendMessage(chat.id, {
-                      sender: "me",
-                      type: "text",
-                      text: em,
-                    });
-                    setEmojiOpen(false);
-                    setAttachOpen(false);
-                    setTimeout(
-                      () => listRef.current?.scrollToEnd({ animated: true }),
-                      60
-                    );
-                  }}
-                  style={styles.emojiCell}
-                >
-                  <AppleEmojiIcon emoji={em} size={26} />
-                </Pressable>
-              ))}
-            </View>
-            <ScrollView
-              style={styles.emojiScroll}
-              showsVerticalScrollIndicator={false}
-            >
-              {APPLE_EMOJI_CATEGORIES.map((cat) => (
-                <View key={cat.id} style={styles.emojiCatSection}>
-                  <Text style={styles.emojiSectionLabel}>
-                    {cat.label.toUpperCase()}
-                  </Text>
-                  <View style={styles.emojiGrid}>
-                    {cat.emojis.map((em) => (
-                      <Pressable
-                        key={`${cat.id}-${em}`}
-                        onPress={() => setDraft((prev) => `${prev}${em}`)}
-                        style={styles.emojiCell}
-                      >
-                        <AppleEmojiIcon emoji={em} size={26} />
-                      </Pressable>
-                    ))}
-                  </View>
-                </View>
-              ))}
-            </ScrollView>
-          </GlassSurface>
+        {/* Floating Scroll-to-Bottom Pill */}
+        {showScrollBottom && (
+          <Pressable
+            onPress={() => listRef.current?.scrollToEnd({ animated: true })}
+            style={{
+              position: "absolute",
+              right: 16,
+              bottom: emojiOpen ? 372 : 84,
+              width: 38,
+              height: 38,
+              borderRadius: 19,
+              backgroundColor: "rgba(16, 23, 19, 0.92)",
+              borderWidth: 1,
+              borderColor: "rgba(0, 214, 143, 0.35)",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 25,
+            }}
+            accessibilityLabel="Scroll to latest message"
+          >
+            <MaterialIcons name="keyboard-arrow-down" size={22} color="#00D68F" />
+          </Pressable>
         )}
 
         {/* Composer */}
         <View
           style={[
             styles.composerRow,
-            { paddingBottom: Math.max(insets.bottom, 16) },
+            {
+              paddingBottom:
+                emojiOpen || reactPickerMsgId !== null
+                  ? 8
+                  : Math.max(insets.bottom, 16),
+            },
           ]}
         >
           <View style={styles.composerOuterWrap}>
@@ -895,7 +953,11 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
               <Pressable
                 onPress={() => {
                   setAttachOpen(false);
-                  setEmojiOpen((v) => !v);
+                  setEmojiOpen((v) => {
+                    const next = !v;
+                    if (next) Keyboard.dismiss();
+                    return next;
+                  });
                 }}
                 accessibilityLabel="Open iOS emoji picker"
               >
@@ -908,6 +970,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
               <TextInput
                 value={draft}
                 onChangeText={setDraft}
+                onFocus={() => setEmojiOpen(false)}
                 multiline
                 placeholder={
                   isRecording ? "Recording voice note..." : "Message..."
@@ -933,6 +996,28 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
             </Pressable>
           </Animated.View>
         </View>
+
+        {/* Docked Apple iOS Emoji Picker Tray (below composer) */}
+        <AppleEmojiPicker
+          visible={emojiOpen || reactPickerMsgId !== null}
+          onClose={() => {
+            setEmojiOpen(false);
+            setReactPickerMsgId(null);
+          }}
+          closeOnSelect={reactPickerMsgId !== null}
+          glassEnabled={glassEnabled}
+          onBackspace={() =>
+            setDraft((prev) => Array.from(prev).slice(0, -1).join(""))
+          }
+          onSelectEmoji={(em) => {
+            if (reactPickerMsgId) {
+              reactToMessage(chat.id, reactPickerMsgId, em);
+              setReactPickerMsgId(null);
+              return;
+            }
+            setDraft((prev) => `${prev}${em}`);
+          }}
+        />
       </KeyboardAvoidingView>
 
       {/* Long-Press Message Action Menu */}

@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  AppState,
   BackHandler,
   FlatList,
   Image,
   Pressable,
+  RefreshControl,
   StyleSheet,
   Text,
   TextInput,
@@ -12,10 +14,15 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { MaterialIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
+import * as Notifications from "expo-notifications";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FilterKey, NavTab } from "../data/chats";
 import { useAppState } from "../context/AppStateContext";
+import { setActiveNotificationConversation } from "../services/notificationService";
+import { hasSecretCode, verifySecretCode } from "../services/vaultService";
+import { OfflineBanner } from "./OfflineBanner";
+import { VaultSetupModal } from "./VaultSetupModal";
 import { GlassSurface } from "./GlassSurface";
 import { FloatingNav } from "./FloatingNav";
 import { SwipeableChatRow } from "./SwipeableChatRow";
@@ -56,14 +63,49 @@ export function GlassChatShell() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
   const [peekChatId, setPeekChatId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 500);
+  };
   const [profileChatId, setProfileChatId] = useState<string | null>(null);
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [pendingLockChatId, setPendingLockChatId] = useState<string | null>(null);
+  const [vaultUnlocked, setVaultUnlocked] = useState(false);
 
-  const isSecretUnlocked = searchQuery.trim() === secretCode;
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      setVaultUnlocked(false);
+      return;
+    }
+    let cancelled = false;
+    void verifySecretCode(trimmed).then((ok) => {
+      if (!cancelled) {
+        setVaultUnlocked(ok || trimmed === secretCode);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [searchQuery, secretCode]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "background" || state === "inactive") {
+        setVaultUnlocked(false);
+        setSearchQuery("");
+      }
+    });
+    return () => sub.remove();
+  }, []);
+
+  const isSecretUnlocked = vaultUnlocked;
 
   const totalUnread = useMemo(
     () =>
@@ -72,6 +114,36 @@ export function GlassChatShell() {
         .reduce((acc, c) => acc + c.unreadCount, 0),
     [chats]
   );
+
+  useEffect(() => {
+    void Notifications.getLastNotificationResponseAsync().then((response) => {
+      const convId = (
+        response?.notification.request.content.data as
+          | { conversationId?: string }
+          | undefined
+      )?.conversationId;
+      if (convId) {
+        openChat(convId);
+        setActiveNotificationConversation(convId);
+      }
+    });
+
+    const sub = Notifications.addNotificationResponseReceivedListener(
+      (response) => {
+        const convId = (
+          response.notification.request.content.data as
+            | { conversationId?: string }
+            | undefined
+        )?.conversationId;
+        if (convId) {
+          openChat(convId);
+          setActiveNotificationConversation(convId);
+        }
+      }
+    );
+
+    return () => sub.remove();
+  }, [openChat]);
 
   const firstUnreadChat = useMemo(
     () => chats.find((c) => !c.isLocked && !c.isArchived && c.unreadCount > 0),
@@ -337,11 +409,20 @@ export function GlassChatShell() {
 
   return (
     <View style={styles.root}>
+      <OfflineBanner />
       {activeTab === "chats" && (
         <FlatList
           data={filteredChats}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#00D68F"
+              colors={["#00D68F"]}
+            />
+          }
           initialNumToRender={8}
           maxToRenderPerBatch={8}
           windowSize={5}
@@ -356,9 +437,13 @@ export function GlassChatShell() {
               >
                 <MaterialIcons name="search" size={28} color="#A3A3A3" />
               </GlassSurface>
-              <Text style={styles.emptyTitle}>No chats found</Text>
+              <Text style={styles.emptyTitle}>
+                {chats.length === 0 ? "No chats yet" : "No chats found"}
+              </Text>
               <Text style={styles.emptySub}>
-                Try a different name, filter, or Secret Code.
+                {chats.length === 0
+                  ? "No chats yet — tap + to start a PING"
+                  : "Try a different name, filter, or Secret Code."}
               </Text>
             </View>
           }
@@ -373,7 +458,19 @@ export function GlassChatShell() {
               onToggleUnread={() => toggleChatUnread(item.id)}
               onToggleArchive={() => toggleChatArchive(item.id)}
               onToggleMute={() => toggleChatMute(item.id)}
-              onToggleLock={() => toggleChatLock(item.id)}
+              onToggleLock={() => {
+                if (item.isLocked) {
+                  toggleChatLock(item.id);
+                  return;
+                }
+                void hasSecretCode().then((exists) => {
+                  if (exists) {
+                    toggleChatLock(item.id);
+                  } else {
+                    setPendingLockChatId(item.id);
+                  }
+                });
+              }}
             />
           )}
         />
@@ -609,6 +706,17 @@ export function GlassChatShell() {
           </GlassSurface>
         </Animated.View>
       )}
+      <VaultSetupModal
+        visible={pendingLockChatId !== null}
+        onClose={() => setPendingLockChatId(null)}
+        glassEnabled={glassEnabled}
+        onComplete={() => {
+          if (pendingLockChatId) {
+            toggleChatLock(pendingLockChatId);
+          }
+          setPendingLockChatId(null);
+        }}
+      />
     </View>
   );
 }

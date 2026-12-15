@@ -1,119 +1,84 @@
-import React from "react";
-import {
-  Image,
-  StyleProp,
-  StyleSheet,
-  Text,
-  TextStyle,
-  View,
-} from "react-native";
-
-const APPLE_EMOJI_BASE =
-  "https://cdn.jsdelivr.net/npm/emoji-datasource-apple@15.1.2/img/apple/64";
-
-export const APPLE_EMOJI_MAP: Record<string, string> = {
-  "😀": "1f600",
-  "😂": "1f602",
-  "🥹": "1f979",
-  "😍": "1f60d",
-  "🥰": "1f970",
-  "😘": "1f618",
-  "😎": "1f60e",
-  "🤩": "1f929",
-  "🥳": "1f973",
-  "😭": "1f62d",
-  "😮": "1f62e",
-  "😢": "1f622",
-  "🤔": "1f914",
-  "🤗": "1f917",
-  "🙏": "1f64f",
-  "👍": "1f44d",
-  "👏": "1f44f",
-  "🔥": "1f525",
-  "✨": "2728",
-  "❤️": "2764-fe0f",
-  "🩵": "1fa75",
-  "💜": "1f49c",
-  "💯": "1f4af",
-  "🎉": "1f389",
-  "🚀": "1f680",
-  "📷": "1f4f7",
-  "🍵": "1f375",
-  "🐶": "1f436",
-  "🐱": "1f431",
-  "🌸": "1f338",
-  "🌊": "1f30a",
-  "🍕": "1f355",
-  "☕": "2615",
-  "⚽": "26bd",
-  "🎵": "1f3b5",
-  "💡": "1f4a1",
-  "💎": "1f48e",
-};
-
-export const APPLE_EMOJI_CATEGORIES: {
-  id: string;
-  label: string;
-  emojis: string[];
-}[] = [
-  {
-    id: "smileys",
-    label: "Smileys & People",
-    emojis: ["😀", "😂", "🥹", "😍", "🥰", "😘", "😎", "🤩", "🥳", "😭", "😮", "😢", "🤔", "🤗"],
-  },
-  {
-    id: "hearts",
-    label: "Hearts & Gestures",
-    emojis: ["❤️", "🩵", "💜", "🙏", "👍", "👏", "🔥", "✨", "💯"],
-  },
-  {
-    id: "nature",
-    label: "Animals & Nature",
-    emojis: ["🐶", "🐱", "🌸", "🌊"],
-  },
-  {
-    id: "food",
-    label: "Food & Drink",
-    emojis: ["🍕", "☕", "🍵"],
-  },
-  {
-    id: "objects",
-    label: "Activities & Objects",
-    emojis: ["🎉", "🚀", "⚽", "🎵", "📷", "💡", "💎"],
-  },
-];
-
-export const APPLE_EMOJI_LIST = Object.entries(APPLE_EMOJI_MAP).map(
-  ([char, code]) => ({ char, code })
-);
-
-const EMOJI_REGEX = new RegExp(
-  `(${Object.keys(APPLE_EMOJI_MAP)
-    .map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-    .join("|")})`,
-  "g"
-);
+import React, { useMemo } from "react";
+import { StyleProp, Text, TextStyle, View } from "react-native";
+import { AppleEmojiSprite } from "./AppleEmojiSprite";
 
 interface AppleEmojiTextProps {
-  text: string;
+  children?: string;
+  text?: string;
   style?: StyleProp<TextStyle>;
   emojiSize?: number;
   numberOfLines?: number;
 }
 
-/**
- * Renders text with inline Apple iOS emoji PNG artwork everywhere in the app,
- * ensuring consistent iOS-style emojis on Android and Web.
- */
+// Matches extended pictographics, ZWJ sequences, skin tone modifiers, keycaps, and regional flags
+const EMOJI_REGEX =
+  /((?:\p{Regional_Indicator}{2})|(?:[#*0-9]\uFE0F?\u20E3)|(?:\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?(?:\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\uFE0E)?(?:\p{Emoji_Modifier})?)*))/gu;
+
+function emojiToUnified(emoji: string): string {
+  const codePoints: string[] = [];
+  for (const symbol of emoji) {
+    const cp = symbol.codePointAt(0);
+    if (cp === undefined) continue;
+    // Skip variation selector-16 if not needed, or keep standard lowercase hex
+    if (cp === 0xfe0f) continue;
+    codePoints.push(cp.toString(16));
+  }
+  return codePoints.join("-");
+}
+
+interface Segment {
+  type: "text" | "emoji";
+  value: string;
+}
+
+function splitEmojiSegments(input: string): Segment[] {
+  const segments: Segment[] = [];
+  let lastIndex = 0;
+  EMOJI_REGEX.lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = EMOJI_REGEX.exec(input)) !== null) {
+    if (match.index > lastIndex) {
+      segments.push({
+        type: "text",
+        value: input.slice(lastIndex, match.index),
+      });
+    }
+    segments.push({ type: "emoji", value: match[0] });
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < input.length) {
+    segments.push({ type: "text", value: input.slice(lastIndex) });
+  }
+
+  return segments;
+}
+
+export function AppleEmojiIcon({
+  emoji,
+  size = 20,
+}: {
+  emoji: string;
+  size?: number;
+}) {
+  const unified = emojiToUnified(emoji);
+  return <AppleEmojiSprite unified={unified} size={size} />;
+}
+
 export function AppleEmojiText({
-  text,
+  children,
+  text: textProp,
   style,
   emojiSize = 18,
   numberOfLines,
 }: AppleEmojiTextProps) {
-  const parts = text.split(EMOJI_REGEX);
+  const raw = textProp ?? children ?? "";
+  const text = typeof raw === "string" ? raw : String(raw);
+  const segments = useMemo(() => splitEmojiSegments(text), [text]);
+  const hasEmoji = segments.some((s) => s.type === "emoji");
 
-  if (parts.length === 1 && !APPLE_EMOJI_MAP[parts[0]]) {
+  if (!hasEmoji) {
     return (
       <Text style={style} numberOfLines={numberOfLines}>
         {text}
@@ -122,53 +87,26 @@ export function AppleEmojiText({
   }
 
   return (
-    <View style={styles.inlineWrap}>
-      {parts.map((part, idx) => {
-        if (!part) return null;
-        const code = APPLE_EMOJI_MAP[part];
-        if (code) {
-          return (
-            <Image
-              key={`${code}-${idx}`}
-              source={{ uri: `${APPLE_EMOJI_BASE}/${code}.png` }}
-              style={{ width: emojiSize, height: emojiSize }}
-            />
-          );
+    <Text style={style} numberOfLines={numberOfLines}>
+      {segments.map((seg, idx) => {
+        if (seg.type === "text") {
+          return <React.Fragment key={idx}>{seg.value}</React.Fragment>;
         }
+        const unified = emojiToUnified(seg.value);
         return (
-          <Text key={idx} style={style} numberOfLines={numberOfLines}>
-            {part}
-          </Text>
+          <View
+            key={idx}
+            style={{
+              width: emojiSize,
+              height: emojiSize,
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
+            <AppleEmojiSprite unified={unified} size={emojiSize} />
+          </View>
         );
       })}
-    </View>
+    </Text>
   );
 }
-
-export function AppleEmojiIcon({
-  emoji,
-  size = 22,
-}: {
-  emoji: string;
-  size?: number;
-}) {
-  const code = APPLE_EMOJI_MAP[emoji];
-  if (!code) {
-    return <Text style={{ fontSize: size }}>{emoji}</Text>;
-  }
-  return (
-    <Image
-      source={{ uri: `${APPLE_EMOJI_BASE}/${code}.png` }}
-      style={{ width: size, height: size }}
-    />
-  );
-}
-
-const styles = StyleSheet.create({
-  inlineWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: 2,
-  },
-});

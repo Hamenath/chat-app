@@ -1,5 +1,44 @@
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
+export interface ConversationMediaItem {
+  id: string;
+  type: string;
+  content: string | null;
+  media_url: string | null;
+  created_at: string;
+}
+
+export async function fetchConversationMedia(
+  conversationId: string
+): Promise<{
+  media: ConversationMediaItem[];
+  docs: ConversationMediaItem[];
+  links: ConversationMediaItem[];
+}> {
+  const { data, error } = await supabase
+    .from("messages")
+    .select("id, type, content, media_url, created_at")
+    .eq("conversation_id", conversationId)
+    .eq("is_deleted", false)
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error || !data) {
+    return { media: [], docs: [], links: [] };
+  }
+
+  const rows = data as ConversationMediaItem[];
+  const media = rows.filter((r) => r.type === "image" || r.type === "video");
+  const docs = rows.filter((r) => r.type === "file");
+  const links = rows.filter(
+    (r) =>
+      r.type === "text" &&
+      Boolean(r.content && /https?:\/\//i.test(r.content))
+  );
+
+  return { media, docs, links };
+}
+
 export interface ProfileSummary {
   id: string;
   username: string | null;

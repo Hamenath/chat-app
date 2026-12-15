@@ -13,6 +13,7 @@ import Animated, { SlideInRight, SlideOutRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChatItem, DisappearingTimer, HERO_PORTRAIT_URL } from "../data/chats";
 import { useAppState } from "../context/AppStateContext";
+import { supabase } from "../lib/supabase";
 import { GlassSurface } from "./GlassSurface";
 
 interface ChatInfoSheetProps {
@@ -42,6 +43,17 @@ export function ChatInfoSheet({
     Boolean(chat?.isFavorite)
   );
   const [blocked, setBlocked] = useState(false);
+
+  const handleSetDisappearing = (timer: DisappearingTimer) => {
+    if (!chat) return;
+    onSetDisappearing(chat.id, timer);
+    const seconds =
+      timer === "24h" ? 86400 : timer === "7d" ? 604800 : timer === "90d" ? 7776000 : 0;
+    void supabase
+      .from("conversations")
+      .update({ disappearing_seconds: seconds })
+      .eq("id", chat.id);
+  };
 
   if (!open || !chat) return null;
 

@@ -36,18 +36,47 @@ export function AuthScreen({ onContinueOffline }: AuthScreenProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
 
   const normalizeUsername = (raw: string) => {
     const clean = raw.trim().replace(/^@+/, "").toLowerCase();
     return clean ? `@${clean}` : "";
   };
 
-  const handleSubmit = async () => {
+  const handleForgotPassword = async () => {
     setErrorMsg(null);
+    setInfoMsg(null);
     const trimmedEmail = email.trim();
-    if (!trimmedEmail || !password) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setErrorMsg("Please enter both email and password.");
+      setErrorMsg("Enter your email address first to reset your password.");
+      return;
+    }
+    setSubmitting(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail);
+    setSubmitting(false);
+    if (error) {
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setErrorMsg(error.message);
+      return;
+    }
+    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setInfoMsg(`Password reset link sent to ${trimmedEmail}.`);
+  };
+
+  const handleSubmit = async () => {
+    if (submitting) return;
+    setErrorMsg(null);
+    setInfoMsg(null);
+    const trimmedEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setErrorMsg("Please enter a valid email address.");
+      return;
+    }
+    if (password.length < 6) {
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setErrorMsg("Password must be at least 6 characters.");
       return;
     }
 
@@ -57,12 +86,15 @@ export function AuthScreen({ onContinueOffline }: AuthScreenProps) {
         setErrorMsg("Please enter your full name.");
         return;
       }
-      const formattedUsername = normalizeUsername(username);
-      if (formattedUsername.length < 3) {
+      const rawUser = username.trim().replace(/^@+/, "").toLowerCase();
+      if (!/^[a-z0-9_]{3,24}$/.test(rawUser)) {
         await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        setErrorMsg("Choose a unique @username (at least 3 characters).");
+        setErrorMsg(
+          "@username must be 3-24 lowercase letters, numbers, or underscores."
+        );
         return;
       }
+      const formattedUsername = `@${rawUser}`;
 
       setSubmitting(true);
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -267,6 +299,41 @@ export function AuthScreen({ onContinueOffline }: AuthScreenProps) {
                 />
               </Pressable>
             </View>
+
+            {mode === "signin" && (
+              <Pressable
+                onPress={() => void handleForgotPassword()}
+                disabled={submitting}
+                style={{ alignSelf: "flex-end", paddingVertical: 2 }}
+              >
+                <Text
+                  style={{
+                    color: EMERALD_FLOW.primary,
+                    fontSize: 12.5,
+                    fontWeight: "600",
+                  }}
+                >
+                  Forgot Password?
+                </Text>
+              </Pressable>
+            )}
+
+            {infoMsg && (
+              <View
+                style={{
+                  backgroundColor: "rgba(0, 214, 143, 0.14)",
+                  borderWidth: 1,
+                  borderColor: "rgba(0, 214, 143, 0.35)",
+                  borderRadius: 12,
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
+                }}
+              >
+                <Text style={{ color: "#8CF5C5", fontSize: 12.5 }}>
+                  {infoMsg}
+                </Text>
+              </View>
+            )}
 
             <Pressable
               onPress={handleSubmit}

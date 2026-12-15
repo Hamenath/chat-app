@@ -1,5 +1,16 @@
-import React, { useRef, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  BackHandler,
+  Image,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -30,7 +41,24 @@ export function CameraModal({
   const cameraRef = useRef<CameraView | null>(null);
   const [flash, setFlash] = useState<"Off" | "Auto" | "On">("Auto");
   const [zoom, setZoom] = useState<"0.5x" | "1x" | "2x">("1x");
+  const [facing, setFacing] = useState<"back" | "front">("back");
   const [recording, setRecording] = useState(false);
+  const [previewUri, setPreviewUri] = useState<string | null>(null);
+  const [caption, setCaption] = useState("");
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (previewUri) {
+        setPreviewUri(null);
+        return true;
+      }
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [open, previewUri, onClose]);
 
   if (!open) return null;
 
@@ -41,21 +69,33 @@ export function CameraModal({
     }
     try {
       const photo = await cameraRef.current?.takePictureAsync({ quality: 0.85 });
-      if (photo?.uri && user) {
-        const publicUrl = await uploadMediaToBucket(
-          "chat-media",
-          user.id,
-          photo.uri,
-          "jpg",
-          "image/jpeg"
-        );
-        if (publicUrl && onMediaCaptured) {
-          onMediaCaptured(publicUrl);
-        }
-        onClose();
+      if (photo?.uri) {
+        setPreviewUri(photo.uri);
       }
     } catch {
       // ignore capture error
+    }
+  };
+
+  const handleSendPreview = async () => {
+    if (!previewUri || !user) return;
+    setUploading(true);
+    try {
+      const publicUrl = await uploadMediaToBucket(
+        "chat-media",
+        user.id,
+        previewUri,
+        "jpg",
+        "image/jpeg"
+      );
+      if (publicUrl && onMediaCaptured) {
+        onMediaCaptured(publicUrl);
+      }
+      setPreviewUri(null);
+      setCaption("");
+      onClose();
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -101,13 +141,123 @@ export function CameraModal({
         },
       ]}
     >
-      {permission?.granted && (
+      {permission?.granted ? (
         <CameraView
           ref={cameraRef}
           style={StyleSheet.absoluteFill}
-          facing="back"
+          facing={facing}
+          zoom={zoom === "0.5x" ? 0 : zoom === "1x" ? 0.1 : 0.45}
           flash={flash === "Off" ? "off" : flash === "On" ? "on" : "auto"}
         />
+      ) : (
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              justifyContent: "center",
+              alignItems: "center",
+              paddingHorizontal: 28,
+            },
+          ]}
+        >
+          <GlassSurface
+            glassEnabled={glassEnabled}
+            style={{ padding: 20, borderRadius: 24, gap: 12, alignItems: "center" }}
+          >
+            <MaterialIcons name="photo-camera" size={34} color="#00D68F" />
+            <Text style={{ color: "#F5F8F6", fontSize: 16, fontWeight: "700" }}>
+              Camera Permission Needed
+            </Text>
+            <Pressable
+              onPress={() => void requestPermission()}
+              style={{
+                backgroundColor: "#00D68F",
+                paddingHorizontal: 18,
+                paddingVertical: 10,
+                borderRadius: 9999,
+              }}
+            >
+              <Text style={{ color: "#080C0A", fontWeight: "700" }}>
+                Allow Camera
+              </Text>
+            </Pressable>
+            <Pressable onPress={() => void Linking.openSettings()}>
+              <Text style={{ color: "#A3AEA7", fontSize: 12 }}>
+                Open Settings
+              </Text>
+            </Pressable>
+          </GlassSurface>
+        </View>
+      )}
+      {previewUri && (
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backgroundColor: "#080C0A",
+              zIndex: 80,
+              justifyContent: "space-between",
+              paddingTop: insets.top + 14,
+              paddingBottom: Math.max(insets.bottom, 20) + 12,
+              paddingHorizontal: 16,
+            },
+          ]}
+        >
+          <Image
+            source={{ uri: previewUri }}
+            style={StyleSheet.absoluteFill}
+            resizeMode="contain"
+          />
+          <Pressable
+            onPress={() => setPreviewUri(null)}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              backgroundColor: "rgba(0,0,0,0.55)",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <MaterialIcons name="close" size={22} color="#FFFFFF" />
+          </Pressable>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <TextInput
+              value={caption}
+              onChangeText={setCaption}
+              placeholder="Add a caption..."
+              placeholderTextColor="#A3AEA7"
+              style={{
+                flex: 1,
+                height: 46,
+                borderRadius: 23,
+                backgroundColor: "rgba(16,23,19,0.88)",
+                borderWidth: 1,
+                borderColor: "rgba(255,255,255,0.14)",
+                paddingHorizontal: 16,
+                color: "#F5F8F6",
+              }}
+            />
+            <Pressable
+              onPress={() => void handleSendPreview()}
+              disabled={uploading}
+              style={{
+                width: 46,
+                height: 46,
+                borderRadius: 23,
+                backgroundColor: "#00D68F",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {uploading ? (
+                <ActivityIndicator size="small" color="#080C0A" />
+              ) : (
+                <MaterialIcons name="send" size={20} color="#080C0A" />
+              )}
+            </Pressable>
+          </View>
+        </View>
       )}
       {/* Top Floating Controls */}
       <View style={styles.topBar}>

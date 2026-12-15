@@ -3,13 +3,17 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
+  Modal,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { CameraView, useCameraPermissions } from "expo-camera";
+import * as Haptics from "expo-haptics";
 import { MaterialIcons } from "@expo/vector-icons";
 import Animated, {
   FadeIn,
@@ -20,6 +24,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChatItem, HERO_PORTRAIT_URL } from "../data/chats";
 import { useAuth } from "../context/AuthContext";
+import { supabase } from "../lib/supabase";
 import {
   createGroupConversation,
   getOrCreateDirectConversation,
@@ -52,6 +57,35 @@ export function NewChatSheet({
   const [groupTitle, setGroupTitle] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
+  const [qrScannerOpen, setQrScannerOpen] = useState(false);
+  const [cameraPerm, requestCameraPerm] = useCameraPermissions();
+
+  const handleOpenQrScanner = async () => {
+    if (!cameraPerm?.granted) {
+      const res = await requestCameraPerm();
+      if (!res.granted) return;
+    }
+    setQrScannerOpen(true);
+  };
+
+  const handleQrScanned = async (data: string) => {
+    const match = /^ping:\/\/user\/([a-z0-9_]+)/i.exec(data.trim());
+    if (!match || !user) return;
+    setQrScannerOpen(false);
+    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const { data: target } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("username", match[1].toLowerCase())
+      .maybeSingle<{ id: string }>();
+    if (target?.id) {
+      const convId = await getOrCreateDirectConversation(user.id, target.id);
+      if (convId) {
+        onSelectChat(convId);
+        onClose();
+      }
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -172,12 +206,17 @@ export function NewChatSheet({
               {
                 label: "New Contact",
                 icon: "person-add" as const,
-                onPress: () => setGroupMode(false),
+                onPress: () => {
+                  setGroupMode(false);
+                  void Share.share({
+                    message: "Join me on PING — Emerald Flow 2.0 messaging!",
+                  });
+                },
               },
               {
                 label: "Scan QR",
                 icon: "qr-code-scanner" as const,
-                onPress: () => {},
+                onPress: () => void handleOpenQrScanner(),
               },
             ].map((q) => (
               <Pressable
@@ -324,6 +363,63 @@ export function NewChatSheet({
           />
         </GlassSurface>
       </Animated.View>
+
+      <Modal
+        visible={qrScannerOpen}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setQrScannerOpen(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: "#080C0A" }}>
+          <CameraView
+            style={StyleSheet.absoluteFill}
+            facing="back"
+            barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+            onBarcodeScanned={(res) => void handleQrScanned(res.data)}
+          />
+          <View
+            style={{
+              flex: 1,
+              justifyContent: "center",
+              alignItems: "center",
+              backgroundColor: "rgba(0,0,0,0.4)",
+            }}
+          >
+            <View
+              style={{
+                width: 240,
+                height: 240,
+                borderRadius: 28,
+                borderWidth: 2,
+                borderColor: "#00D68F",
+              }}
+            />
+            <Text
+              style={{
+                color: "#F5F8F6",
+                fontSize: 14,
+                fontWeight: "600",
+                marginTop: 18,
+              }}
+            >
+              Scan a PING user QR code
+            </Text>
+            <Pressable
+              onPress={() => setQrScannerOpen(false)}
+              style={{
+                marginTop: 24,
+                paddingHorizontal: 22,
+                paddingVertical: 10,
+                borderRadius: 9999,
+                backgroundColor: "rgba(255,255,255,0.14)",
+              }}
+            >
+              <Text style={{ color: "#F5F8F6", fontWeight: "600" }}>Close</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </Animated.View>
   );
 }

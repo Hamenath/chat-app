@@ -65,7 +65,8 @@
           "faceIDPermission": "Allow PING to unlock locked chats with biometrics."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "expo-image"
     ],
     "web": {
       "favicon": "./assets/favicon.png"
