@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "GlassChat",
+    "name": "PING",
     "slug": "glasschat",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -25,6 +25,12 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "76315eb8-0af2-448f-8734-27f0638b8420"
+      }
+    },
+    "owner": "hamenath"
   }
 }

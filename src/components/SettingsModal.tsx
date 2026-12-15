@@ -41,7 +41,7 @@ export function SettingsModal({
 
   const [displayName, setDisplayName] = useState("Muthu");
   const [statusText, setStatusText] = useState(
-    "Hey there! I am using GlassChat ✨"
+    "Hey there! I am using PING ✨"
   );
   const [editingProfile, setEditingProfile] = useState(false);
   const [readReceipts, setReadReceipts] = useState(true);

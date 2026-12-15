@@ -48,7 +48,7 @@ export function ProfileModal({
 
   const handleShareProfile = async () => {
     await Share.share({
-      message: `Connect with me on GlassChat: Muthu (${myUsername})`,
+      message: `Connect with me on PING: Muthu (${myUsername})`,
     });
   };
 
@@ -100,7 +100,7 @@ export function ProfileModal({
           </View>
           <Text style={styles.name}>Muthu</Text>
           <Text style={styles.username}>{myUsername} · Online</Text>
-          <Text style={styles.about}>Hey there! I am using GlassChat</Text>
+          <Text style={styles.about}>Hey there! I am using PING</Text>
         </View>
 
         <View style={styles.statsRow}>
@@ -230,7 +230,7 @@ export function ProfileModal({
             )}
             {detailSheet === "help" && (
               <Text style={styles.detailEmpty}>
-                GlassChat · Emerald Flow 2.0 (Expo SDK 58)
+                PING · Emerald Flow 2.0 (Expo SDK 58)
               </Text>
             )}
             <Pressable
