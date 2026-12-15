@@ -541,6 +541,10 @@ export function GlassChatShell() {
         onToggleLock={toggleChatLock}
         onToggleMute={toggleChatMute}
         onSetDisappearing={setDisappearingTimer}
+        onDeleteChat={(id) => {
+          setProfileChatId(null);
+          deleteChat(id);
+        }}
       />
 
       {menuOpen && (
