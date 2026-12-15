@@ -12,11 +12,11 @@ import Animated, {
 import { EMERALD_FLOW } from "../theme/goldenEclipse";
 
 interface IntroSplashProps {
-  authLoading: boolean;
+  isReady: boolean;
   onFinish: () => void;
 }
 
-export function IntroSplash({ authLoading, onFinish }: IntroSplashProps) {
+export function IntroSplash({ isReady, onFinish }: IntroSplashProps) {
   const [minElapsed, setMinElapsed] = useState(false);
 
   const logoScale = useSharedValue(0.55);
@@ -78,10 +78,10 @@ export function IntroSplash({ authLoading, onFinish }: IntroSplashProps) {
   ]);
 
   useEffect(() => {
-    if (minElapsed && !authLoading) {
+    if (minElapsed && isReady) {
       onFinish();
     }
-  }, [minElapsed, authLoading, onFinish]);
+  }, [minElapsed, isReady, onFinish]);
 
   const logoStyle = useAnimatedStyle(() => ({
     opacity: logoOpacity.value,

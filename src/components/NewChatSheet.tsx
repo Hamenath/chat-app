@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   FlatList,
   Image,
   Pressable,
@@ -17,7 +18,14 @@ import Animated, {
   SlideOutDown,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChatItem } from "../data/chats";
+import { ChatItem, HERO_PORTRAIT_URL } from "../data/chats";
+import { useAuth } from "../context/AuthContext";
+import {
+  createGroupConversation,
+  getOrCreateDirectConversation,
+  ProfileSummary,
+  searchProfiles,
+} from "../services/chatService";
 import { GlassSurface } from "./GlassSurface";
 
 interface NewChatSheetProps {
@@ -36,15 +44,75 @@ export function NewChatSheet({
   glassEnabled,
 }: NewChatSheetProps) {
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
   const [query, setQuery] = useState("");
+  const [profiles, setProfiles] = useState<ProfileSummary[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [groupMode, setGroupMode] = useState(false);
+  const [groupTitle, setGroupTitle] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [creating, setCreating] = useState(false);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = q
-      ? chats.filter((c) => c.name.toLowerCase().includes(q))
-      : chats;
-    return [...list].sort((a, b) => a.name.localeCompare(b.name));
-  }, [chats, query]);
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setSearching(true);
+    const timer = setTimeout(() => {
+      void searchProfiles(query, user?.id).then((res) => {
+        if (!cancelled) {
+          setProfiles(res);
+          setSearching(false);
+        }
+      });
+    }, 220);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [open, query, user?.id]);
+
+  const handleSelectProfile = async (target: ProfileSummary) => {
+    if (groupMode) {
+      setSelectedIds((prev) =>
+        prev.includes(target.id)
+          ? prev.filter((id) => id !== target.id)
+          : [...prev, target.id]
+      );
+      return;
+    }
+    if (!user) return;
+    setCreating(true);
+    try {
+      const convId = await getOrCreateDirectConversation(user.id, target.id);
+      if (convId) {
+        onSelectChat(convId);
+        onClose();
+      }
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleCreateGroup = async () => {
+    if (!user || !groupTitle.trim() || selectedIds.length === 0) return;
+    setCreating(true);
+    try {
+      const convId = await createGroupConversation(
+        user.id,
+        groupTitle.trim(),
+        selectedIds
+      );
+      if (convId) {
+        setGroupMode(false);
+        setGroupTitle("");
+        setSelectedIds([]);
+        onSelectChat(convId);
+        onClose();
+      }
+    } finally {
+      setCreating(false);
+    }
+  };
 
   if (!open) return null;
 
@@ -93,20 +161,79 @@ export function NewChatSheet({
 
           <View style={styles.quickRow}>
             {[
-              { label: "New Group", icon: "group-add" as const },
-              { label: "New Contact", icon: "person-add" as const },
-              { label: "Scan QR", icon: "qr-code-scanner" as const },
+              {
+                label: groupMode ? "Cancel Group" : "New Group",
+                icon: "group-add" as const,
+                onPress: () => {
+                  setGroupMode((v) => !v);
+                  setSelectedIds([]);
+                },
+              },
+              {
+                label: "New Contact",
+                icon: "person-add" as const,
+                onPress: () => setGroupMode(false),
+              },
+              {
+                label: "Scan QR",
+                icon: "qr-code-scanner" as const,
+                onPress: () => {},
+              },
             ].map((q) => (
-              <GlassSurface
+              <Pressable
                 key={q.label}
-                glassEnabled={glassEnabled}
-                style={styles.quickPill}
+                onPress={q.onPress}
+                style={{ flex: 1 }}
               >
-                <MaterialIcons name={q.icon} size={16} color="#00D68F" />
-                <Text style={styles.quickLabel}>{q.label}</Text>
-              </GlassSurface>
+                <GlassSurface
+                  glassEnabled={glassEnabled}
+                  style={styles.quickPill}
+                >
+                  <MaterialIcons name={q.icon} size={16} color="#00D68F" />
+                  <Text style={styles.quickLabel}>{q.label}</Text>
+                </GlassSurface>
+              </Pressable>
             ))}
           </View>
+
+          {groupMode && (
+            <View style={{ gap: 8 }}>
+              <GlassSurface
+                glassEnabled={glassEnabled}
+                style={styles.searchPill}
+              >
+                <MaterialIcons name="groups" size={18} color="#00D68F" />
+                <TextInput
+                  value={groupTitle}
+                  onChangeText={setGroupTitle}
+                  placeholder="Group name..."
+                  placeholderTextColor="#A3A3A3"
+                  style={styles.searchInput}
+                />
+                {selectedIds.length > 0 && groupTitle.trim().length > 0 && (
+                  <Pressable
+                    onPress={() => void handleCreateGroup()}
+                    style={{
+                      backgroundColor: "#00D68F",
+                      paddingHorizontal: 12,
+                      paddingVertical: 6,
+                      borderRadius: 9999,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: "#080C0A",
+                        fontSize: 12,
+                        fontWeight: "700",
+                      }}
+                    >
+                      Create ({selectedIds.length})
+                    </Text>
+                  </Pressable>
+                )}
+              </GlassSurface>
+            </View>
+          )}
 
           <Text style={styles.sectionLabel}>FREQUENTLY CONTACTED</Text>
           <ScrollView
@@ -131,33 +258,69 @@ export function NewChatSheet({
             ))}
           </ScrollView>
 
-          <Text style={styles.sectionLabel}>CONTACTS</Text>
+          <Text style={styles.sectionLabel}>
+            {searching ? "SEARCHING DIRECTORY..." : "PING DIRECTORY"}
+          </Text>
+          {(searching || creating) && (
+            <ActivityIndicator
+              size="small"
+              color="#00D68F"
+              style={{ marginVertical: 8 }}
+            />
+          )}
           <FlatList
-            data={filtered}
+            data={profiles}
             keyExtractor={(item) => item.id}
             showsVerticalScrollIndicator={false}
-            renderItem={({ item }) => (
-              <Pressable
-                onPress={() => {
-                  onSelectChat(item.id);
-                  onClose();
-                }}
-                style={({ pressed }) => [
-                  styles.row,
-                  pressed && styles.rowPressed,
-                ]}
-              >
-                <Image source={{ uri: item.avatar }} style={styles.avatar} />
-                <View style={styles.rowText}>
-                  <Text style={styles.name} numberOfLines={1}>
-                    {item.name}
-                  </Text>
-                  <Text style={styles.sub} numberOfLines={1}>
-                    {item.username ?? (item.isGroup ? "Group" : "Available")}
-                  </Text>
-                </View>
-              </Pressable>
-            )}
+            ListEmptyComponent={
+              !searching ? (
+                <Text
+                  style={{
+                    color: "#A3AEA7",
+                    textAlign: "center",
+                    paddingVertical: 20,
+                    fontSize: 13,
+                  }}
+                >
+                  No matching users found
+                </Text>
+              ) : undefined
+            }
+            renderItem={({ item }) => {
+              const isSelected = selectedIds.includes(item.id);
+              return (
+                <Pressable
+                  onPress={() => void handleSelectProfile(item)}
+                  style={({ pressed }) => [
+                    styles.row,
+                    pressed && styles.rowPressed,
+                  ]}
+                >
+                  <Image
+                    source={{ uri: item.avatar_url || HERO_PORTRAIT_URL }}
+                    style={styles.avatar}
+                  />
+                  <View style={styles.rowText}>
+                    <Text style={styles.name} numberOfLines={1}>
+                      {item.full_name}
+                    </Text>
+                    <Text style={styles.sub} numberOfLines={1}>
+                      @{item.username}
+                      {item.is_online ? " · Online" : ""}
+                    </Text>
+                  </View>
+                  {groupMode && (
+                    <MaterialIcons
+                      name={
+                        isSelected ? "check-circle" : "radio-button-unchecked"
+                      }
+                      size={22}
+                      color={isSelected ? "#00D68F" : "#747F78"}
+                    />
+                  )}
+                </Pressable>
+              );
+            }}
           />
         </GlassSurface>
       </Animated.View>

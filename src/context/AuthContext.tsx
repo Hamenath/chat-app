@@ -5,6 +5,7 @@ import React, {
   useEffect,
   useState,
 } from "react";
+import { AppState, AppStateStatus } from "react-native";
 import type { AuthError, Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
@@ -56,24 +57,59 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
 
-  const fetchProfile = useCallback(async (userId: string) => {
+  const fetchProfile = useCallback(async (authUser: User) => {
     if (!isSupabaseConfigured) return;
-    const { data, error } = await supabase
+    const nowIso = new Date().toISOString();
+
+    const { data: existing } = await supabase
       .from("profiles")
       .select(
         "id, username, full_name, bio, avatar_url, cover_url, status_text, last_seen, is_online, privacy_settings, push_token"
       )
-      .eq("id", userId)
+      .eq("id", authUser.id)
       .maybeSingle<UserProfile>();
 
-    if (!error && data) {
-      setProfile(data);
+    const metaName =
+      typeof authUser.user_metadata?.full_name === "string"
+        ? authUser.user_metadata.full_name.trim()
+        : "";
+    const emailPrefix = authUser.email?.split("@")[0] ?? "PING User";
+    const resolvedName = metaName || emailPrefix;
+    const metaUsername =
+      typeof authUser.user_metadata?.username === "string"
+        ? authUser.user_metadata.username.trim()
+        : null;
+
+    if (!existing || !existing.full_name?.trim()) {
+      const { data: upserted } = await supabase
+        .from("profiles")
+        .upsert({
+          id: authUser.id,
+          full_name: resolvedName,
+          username: existing?.username ?? metaUsername,
+          is_online: true,
+          last_seen: nowIso,
+        })
+        .select(
+          "id, username, full_name, bio, avatar_url, cover_url, status_text, last_seen, is_online, privacy_settings, push_token"
+        )
+        .maybeSingle<UserProfile>();
+
+      if (upserted) setProfile(upserted);
+      return;
     }
+
+    await supabase
+      .from("profiles")
+      .update({ is_online: true, last_seen: nowIso })
+      .eq("id", authUser.id);
+
+    setProfile({ ...existing, is_online: true, last_seen: nowIso });
   }, []);
 
   const refreshProfile = useCallback(async () => {
     if (!user) return;
-    await fetchProfile(user.id);
+    await fetchProfile(user);
   }, [user, fetchProfile]);
 
   useEffect(() => {
@@ -91,7 +127,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setSession(data.session);
         setUser(data.session?.user ?? null);
         if (data.session?.user) {
-          void fetchProfile(data.session.user.id);
+          void fetchProfile(data.session.user);
         }
       })
       .finally(() => {
@@ -103,7 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setSession(nextSession);
         setUser(nextSession?.user ?? null);
         if (nextSession?.user) {
-          void fetchProfile(nextSession.user.id);
+          void fetchProfile(nextSession.user);
         } else {
           setProfile(null);
         }
@@ -115,6 +151,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       listener.subscription.unsubscribe();
     };
   }, [fetchProfile]);
+
+  // Realtime profile sync + AppState online presence
+  useEffect(() => {
+    if (!isSupabaseConfigured || !user) return;
+
+    const channel = supabase
+      .channel(`profile-${user.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "profiles",
+          filter: `id=eq.${user.id}`,
+        },
+        (payload) => {
+          const next = payload.new as UserProfile;
+          if (next?.id) {
+            setProfile(next);
+          }
+        }
+      )
+      .subscribe();
+
+    const appSub = AppState.addEventListener(
+      "change",
+      (nextState: AppStateStatus) => {
+        const online = nextState === "active";
+        void supabase
+          .from("profiles")
+          .update({
+            is_online: online,
+            last_seen: new Date().toISOString(),
+          })
+          .eq("id", user.id);
+      }
+    );
+
+    return () => {
+      void supabase.removeChannel(channel);
+      appSub.remove();
+    };
+  }, [user]);
 
   const signInWithEmail = async (
     email: string,
@@ -147,25 +226,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ),
       };
     }
+
+    const cleanUsername = username?.trim() || null;
+    if (cleanUsername) {
+      const { data: existing } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("username", cleanUsername)
+        .maybeSingle<{ id: string }>();
+
+      if (existing) {
+        return { error: new Error(`${cleanUsername} is already taken.`) };
+      }
+    }
+
+    const cleanName = fullName?.trim() || "PING User";
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
+      options: {
+        data: {
+          full_name: cleanName,
+          username: cleanUsername,
+        },
+      },
     });
     if (error) return { error };
 
     if (data.user) {
-      await supabase.from("profiles").upsert({
-        id: data.user.id,
-        full_name: fullName?.trim() || "PING User",
-        username: username?.trim() || null,
-      });
-      await fetchProfile(data.user.id);
+      await fetchProfile(data.user);
     }
     return { error: null };
   };
 
   const signOut = async () => {
     if (!isSupabaseConfigured) return;
+    if (user) {
+      await supabase
+        .from("profiles")
+        .update({ is_online: false, last_seen: new Date().toISOString() })
+        .eq("id", user.id);
+    }
     await supabase.auth.signOut();
     setSession(null);
     setUser(null);

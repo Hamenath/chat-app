@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Image,
   Pressable,
@@ -14,6 +14,8 @@ import Animated, { SlideInRight, SlideOutRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HERO_PORTRAIT_URL } from "../data/chats";
 import { useAppState } from "../context/AppStateContext";
+import { useAuth } from "../context/AuthContext";
+import { supabase } from "../lib/supabase";
 import { GlassSurface } from "./GlassSurface";
 
 interface SettingsModalProps {
@@ -39,15 +41,71 @@ export function SettingsModal({
     clearAllChats,
   } = useAppState();
 
-  const [displayName, setDisplayName] = useState("Muthu");
+  const { user, profile, signOut, refreshProfile } = useAuth();
+
+  const [displayName, setDisplayName] = useState(
+    profile?.full_name || user?.email?.split("@")[0] || "PING User"
+  );
   const [statusText, setStatusText] = useState(
-    "Hey there! I am using PING ✨"
+    profile?.bio || profile?.status_text || "Hey there! I am using PING ✨"
   );
   const [editingProfile, setEditingProfile] = useState(false);
-  const [readReceipts, setReadReceipts] = useState(true);
+  const [readReceipts, setReadReceipts] = useState(
+    profile?.privacy_settings?.readReceipts ?? true
+  );
   const [enterToSend, setEnterToSend] = useState(false);
   const [haptics, setHaptics] = useState(true);
   const [confirmClear, setConfirmClear] = useState(false);
+
+  useEffect(() => {
+    if (!profile) return;
+    setDisplayName(
+      profile.full_name?.trim() || user?.email?.split("@")[0] || "PING User"
+    );
+    setStatusText(
+      profile.bio?.trim() ||
+        profile.status_text?.trim() ||
+        "Hey there! I am using PING ✨"
+    );
+    if (profile.username) {
+      setMyUsername(`@${profile.username}`);
+    }
+    if (profile.privacy_settings) {
+      setReadReceipts(profile.privacy_settings.readReceipts ?? true);
+    }
+  }, [profile, user, setMyUsername]);
+
+  const saveProfileFields = async () => {
+    if (!user) return;
+    const cleanUsername = myUsername.replace(/^@+/, "").trim().toLowerCase();
+    await supabase
+      .from("profiles")
+      .update({
+        full_name: displayName.trim(),
+        bio: statusText.trim(),
+        status_text: statusText.trim(),
+        ...(cleanUsername ? { username: cleanUsername } : {}),
+      })
+      .eq("id", user.id);
+    await refreshProfile();
+  };
+
+  const toggleReadReceipts = async (val: boolean) => {
+    setReadReceipts(val);
+    if (!user) return;
+    const nextPrivacy = {
+      ...(profile?.privacy_settings ?? {
+        readReceipts: true,
+        strictSecurityMode: false,
+        showLastSeen: true,
+      }),
+      readReceipts: val,
+    };
+    await supabase
+      .from("profiles")
+      .update({ privacy_settings: nextPrivacy })
+      .eq("id", user.id);
+  };
 
   if (!open) return null;
 
@@ -78,11 +136,9 @@ export function SettingsModal({
         <GlassSurface glassEnabled={glassEnabled} style={styles.profileCard}>
           <Pressable onPress={onOpenProfile}>
             <Image
-              source={
-                coverUri
-                  ? { uri: coverUri }
-                  : { uri: HERO_PORTRAIT_URL }
-              }
+              source={{
+                uri: profile?.avatar_url || coverUri || HERO_PORTRAIT_URL,
+              }}
               style={styles.avatar}
             />
           </Pressable>
@@ -110,7 +166,12 @@ export function SettingsModal({
             )}
           </View>
           <Pressable
-            onPress={() => setEditingProfile((v) => !v)}
+            onPress={() => {
+              if (editingProfile) {
+                void saveProfileFields();
+              }
+              setEditingProfile((v) => !v);
+            }}
             style={styles.editBtn}
           >
             <MaterialIcons
@@ -156,7 +217,7 @@ export function SettingsModal({
             </View>
             <Switch
               value={readReceipts}
-              onValueChange={setReadReceipts}
+              onValueChange={(v) => void toggleReadReceipts(v)}
               trackColor={{ false: "rgba(255,255,255,0.2)", true: "#00D68F" }}
               thumbColor="#FFFFFF"
             />
@@ -252,6 +313,31 @@ export function SettingsModal({
           </GlassSurface>
         </View>
       )}
+
+      <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 20) }}>
+        <Pressable
+          onPress={() => {
+            onClose();
+            void signOut();
+          }}
+          style={{
+            height: 50,
+            borderRadius: 16,
+            backgroundColor: "rgba(255,77,94,0.16)",
+            borderWidth: 1,
+            borderColor: "rgba(255,77,94,0.35)",
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+          }}
+        >
+          <MaterialIcons name="logout" size={18} color="#FF4D5E" />
+          <Text style={{ color: "#FF4D5E", fontSize: 15, fontWeight: "700" }}>
+            Sign Out
+          </Text>
+        </Pressable>
+      </View>
     </Animated.View>
   );
 }

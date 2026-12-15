@@ -1,26 +1,93 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { CameraView, useCameraPermissions } from "expo-camera";
+import * as ImagePicker from "expo-image-picker";
 import { MaterialIcons } from "@expo/vector-icons";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { INITIAL_CHATS } from "../data/chats";
 import { useAppState } from "../context/AppStateContext";
+import { useAuth } from "../context/AuthContext";
+import { uploadMediaToBucket } from "../services/storageService";
 import { GlassSurface } from "./GlassSurface";
 
 interface CameraModalProps {
   open: boolean;
   onClose: () => void;
   onPickGallery: () => void;
+  onMediaCaptured?: (publicUrl: string) => void;
 }
 
-export function CameraModal({ open, onClose, onPickGallery }: CameraModalProps) {
+export function CameraModal({
+  open,
+  onClose,
+  onPickGallery,
+  onMediaCaptured,
+}: CameraModalProps) {
   const insets = useSafeAreaInsets();
-  const { glassEnabled } = useAppState();
+  const { glassEnabled, chats } = useAppState();
+  const { user } = useAuth();
+  const [permission, requestPermission] = useCameraPermissions();
+  const cameraRef = useRef<CameraView | null>(null);
   const [flash, setFlash] = useState<"Off" | "Auto" | "On">("Auto");
   const [zoom, setZoom] = useState<"0.5x" | "1x" | "2x">("1x");
   const [recording, setRecording] = useState(false);
 
   if (!open) return null;
+
+  const handleCapture = async () => {
+    if (!permission?.granted) {
+      await requestPermission();
+      return;
+    }
+    try {
+      const photo = await cameraRef.current?.takePictureAsync({ quality: 0.85 });
+      if (photo?.uri && user) {
+        const publicUrl = await uploadMediaToBucket(
+          "chat-media",
+          user.id,
+          photo.uri,
+          "jpg",
+          "image/jpeg"
+        );
+        if (publicUrl && onMediaCaptured) {
+          onMediaCaptured(publicUrl);
+        }
+        onClose();
+      }
+    } catch {
+      // ignore capture error
+    }
+  };
+
+  const handleGalleryPick = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      onPickGallery();
+      return;
+    }
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images", "videos"],
+      quality: 0.85,
+    });
+    if (res.canceled || !res.assets[0]) return;
+    if (user) {
+      const asset = res.assets[0];
+      const isVideo = asset.type === "video";
+      const publicUrl = await uploadMediaToBucket(
+        "chat-media",
+        user.id,
+        asset.uri,
+        isVideo ? "mp4" : "jpg",
+        isVideo ? "video/mp4" : "image/jpeg"
+      );
+      if (publicUrl && onMediaCaptured) {
+        onMediaCaptured(publicUrl);
+      }
+      onClose();
+      return;
+    }
+    onPickGallery();
+  };
 
   return (
     <Animated.View
@@ -34,6 +101,14 @@ export function CameraModal({ open, onClose, onPickGallery }: CameraModalProps) 
         },
       ]}
     >
+      {permission?.granted && (
+        <CameraView
+          ref={cameraRef}
+          style={StyleSheet.absoluteFill}
+          facing="back"
+          flash={flash === "Off" ? "off" : flash === "On" ? "on" : "auto"}
+        />
+      )}
       {/* Top Floating Controls */}
       <View style={styles.topBar}>
         <Pressable onPress={onClose}>
@@ -82,8 +157,8 @@ export function CameraModal({ open, onClose, onPickGallery }: CameraModalProps) 
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.thumbStrip}
         >
-          {INITIAL_CHATS.map((c) => (
-            <Pressable key={c.id} onPress={onPickGallery}>
+          {chats.map((c) => (
+            <Pressable key={c.id} onPress={() => void handleGalleryPick()}>
               <Image source={{ uri: c.avatar }} style={styles.thumbImg} />
             </Pressable>
           ))}

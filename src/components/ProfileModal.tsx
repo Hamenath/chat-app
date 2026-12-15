@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import {
+  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -8,12 +9,16 @@ import {
   Text,
   View,
 } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { MaterialIcons } from "@expo/vector-icons";
 import Animated, { SlideInRight, SlideOutRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HERO_PORTRAIT_URL } from "../data/chats";
 import { useAppState } from "../context/AppStateContext";
+import { useAuth } from "../context/AuthContext";
+import { supabase } from "../lib/supabase";
+import { uploadMediaToBucket } from "../services/storageService";
 import { GlassSurface } from "./GlassSurface";
 
 interface ProfileModalProps {
@@ -29,10 +34,66 @@ export function ProfileModal({
 }: ProfileModalProps) {
   const insets = useSafeAreaInsets();
   const { chats, glassEnabled, myUsername, coverUri } = useAppState();
+  const { user, profile, refreshProfile } = useAuth();
   const [qrOpen, setQrOpen] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [detailSheet, setDetailSheet] = useState<
     "media" | "starred" | "groups" | "devices" | "help" | null
   >(null);
+
+  const displayName =
+    profile?.full_name?.trim() ||
+    user?.email?.split("@")[0] ||
+    "PING User";
+  const displayUsername = profile?.username
+    ? `@${profile.username}`
+    : myUsername;
+  const displayBio =
+    profile?.bio?.trim() ||
+    profile?.status_text?.trim() ||
+    "Hey there! I am using PING";
+  const avatarSource = profile?.avatar_url || coverUri || HERO_PORTRAIT_URL;
+  const coverSource = profile?.cover_url || coverUri || HERO_PORTRAIT_URL;
+  const qrDeepLink = `ping://user/${profile?.username ?? "user"}`;
+
+  const handleUploadImage = async (kind: "avatar" | "cover") => {
+    if (!user) {
+      onPickAvatar();
+      return;
+    }
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return;
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: kind === "avatar" ? [1, 1] : [16, 9],
+      quality: 0.85,
+    });
+    if (res.canceled || !res.assets[0]) return;
+    setUploading(true);
+    try {
+      const publicUrl = await uploadMediaToBucket(
+        "avatars",
+        user.id,
+        res.assets[0].uri,
+        "jpg",
+        "image/jpeg"
+      );
+      if (publicUrl) {
+        const updatePayload =
+          kind === "avatar"
+            ? { avatar_url: publicUrl }
+            : { cover_url: publicUrl };
+        await supabase
+          .from("profiles")
+          .update(updatePayload)
+          .eq("id", user.id);
+        await refreshProfile();
+      }
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const stats = useMemo(() => {
     const allMsgs = chats.flatMap((c) => c.messages);
@@ -48,7 +109,7 @@ export function ProfileModal({
 
   const handleShareProfile = async () => {
     await Share.share({
-      message: `Connect with me on PING: Muthu (${myUsername})`,
+      message: `Connect with me on PING: ${displayName} (${displayUsername}) — ${qrDeepLink}`,
     });
   };
 
@@ -67,7 +128,7 @@ export function ProfileModal({
       >
         <View style={styles.coverWrap}>
           <Image
-            source={coverUri ? { uri: coverUri } : { uri: HERO_PORTRAIT_URL }}
+            source={{ uri: coverSource }}
             style={styles.coverImg}
             resizeMode="cover"
           />
@@ -87,20 +148,24 @@ export function ProfileModal({
         <View style={styles.avatarSection}>
           <View style={styles.avatarRing}>
             <Image
-              source={coverUri ? { uri: coverUri } : { uri: HERO_PORTRAIT_URL }}
+              source={{ uri: avatarSource }}
               style={styles.avatar}
             />
             <Pressable
-              onPress={onPickAvatar}
+              onPress={() => void handleUploadImage("avatar")}
               accessibilityLabel="Change avatar"
               style={styles.camBadge}
             >
-              <MaterialIcons name="photo-camera" size={18} color="#080C0A" />
+              {uploading ? (
+                <ActivityIndicator size="small" color="#080C0A" />
+              ) : (
+                <MaterialIcons name="photo-camera" size={18} color="#080C0A" />
+              )}
             </Pressable>
           </View>
-          <Text style={styles.name}>Muthu</Text>
-          <Text style={styles.username}>{myUsername} · Online</Text>
-          <Text style={styles.about}>Hey there! I am using PING</Text>
+          <Text style={styles.name}>{displayName}</Text>
+          <Text style={styles.username}>{displayUsername} · Online</Text>
+          <Text style={styles.about}>{displayBio}</Text>
         </View>
 
         <View style={styles.statsRow}>
@@ -177,7 +242,19 @@ export function ProfileModal({
         <View style={styles.qrBackdrop}>
           <GlassSurface glassEnabled={glassEnabled} style={styles.qrCard}>
             <MaterialIcons name="qr-code-2" size={160} color="#F5F8F6" />
-            <Text style={styles.qrTitle}>Muthu · {myUsername}</Text>
+            <Text style={styles.qrTitle}>
+              {displayName} · {displayUsername}
+            </Text>
+            <Text
+              style={{
+                color: "#00D68F",
+                fontSize: 12,
+                fontWeight: "600",
+                marginTop: -6,
+              }}
+            >
+              {qrDeepLink}
+            </Text>
             <Pressable
               onPress={() => setQrOpen(false)}
               style={styles.qrClose}
