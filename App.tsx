@@ -3,15 +3,41 @@ import { StyleSheet } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { AuthProvider } from "./src/context/AuthContext";
+import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import { AppStateProvider } from "./src/context/AppStateContext";
 import { ThemeProvider } from "./src/theme/ThemeProvider";
 import { GlassChatShell } from "./src/components/GlassChatShell";
 import { IntroSplash } from "./src/components/IntroSplash";
+import { AuthScreen } from "./src/components/AuthScreen";
+import { EMERALD_FLOW } from "./src/theme/goldenEclipse";
+
+function RootNavigator() {
+  const { session, loading } = useAuth();
+  const [showIntro, setShowIntro] = useState(true);
+  const [offlineBypass, setOfflineBypass] = useState(false);
+
+  const isAuthenticated = Boolean(session) || offlineBypass;
+
+  return (
+    <>
+      {isAuthenticated ? (
+        <AppStateProvider>
+          <GlassChatShell />
+        </AppStateProvider>
+      ) : (
+        <AuthScreen onContinueOffline={() => setOfflineBypass(true)} />
+      )}
+      {showIntro && (
+        <IntroSplash
+          authLoading={loading}
+          onFinish={() => setShowIntro(false)}
+        />
+      )}
+    </>
+  );
+}
 
 export default function App() {
-  const [showIntro, setShowIntro] = useState(true);
-
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
@@ -19,10 +45,7 @@ export default function App() {
           <SafeAreaView style={styles.safeArea} edges={[]}>
             <StatusBar style="light" />
             <AuthProvider>
-              <AppStateProvider>
-                <GlassChatShell />
-                {showIntro && <IntroSplash onFinish={() => setShowIntro(false)} />}
-              </AppStateProvider>
+              <RootNavigator />
             </AuthProvider>
           </SafeAreaView>
         </ThemeProvider>
@@ -34,10 +57,10 @@ export default function App() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#080C0A",
+    backgroundColor: EMERALD_FLOW.bgMain,
   },
   safeArea: {
     flex: 1,
-    backgroundColor: "#080C0A",
+    backgroundColor: EMERALD_FLOW.bgMain,
   },
 });

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import Animated, {
   FadeOut,
@@ -9,12 +9,16 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { EMERALD_FLOW } from "../theme/goldenEclipse";
 
 interface IntroSplashProps {
+  authLoading: boolean;
   onFinish: () => void;
 }
 
-export function IntroSplash({ onFinish }: IntroSplashProps) {
+export function IntroSplash({ authLoading, onFinish }: IntroSplashProps) {
+  const [minElapsed, setMinElapsed] = useState(false);
+
   const logoScale = useSharedValue(0.55);
   const logoRotate = useSharedValue(-6);
   const logoOpacity = useSharedValue(0);
@@ -58,7 +62,7 @@ export function IntroSplash({ onFinish }: IntroSplashProps) {
     titleY.value = withDelay(280, withSpring(0, { damping: 14 }));
     tagOpacity.value = withDelay(480, withTiming(1, { duration: 420 }));
 
-    const timer = setTimeout(onFinish, 1900);
+    const timer = setTimeout(() => setMinElapsed(true), 1400);
     return () => clearTimeout(timer);
   }, [
     logoOpacity,
@@ -71,8 +75,13 @@ export function IntroSplash({ onFinish }: IntroSplashProps) {
     titleOpacity,
     titleY,
     tagOpacity,
-    onFinish,
   ]);
+
+  useEffect(() => {
+    if (minElapsed && !authLoading) {
+      onFinish();
+    }
+  }, [minElapsed, authLoading, onFinish]);
 
   const logoStyle = useAnimatedStyle(() => ({
     opacity: logoOpacity.value,
@@ -132,7 +141,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     zIndex: 100,
-    backgroundColor: "#080C0A",
+    backgroundColor: EMERALD_FLOW.bgMain,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -148,7 +157,7 @@ const styles = StyleSheet.create({
     height: 136,
     borderRadius: 9999,
     borderWidth: 2,
-    borderColor: "#00D68F",
+    borderColor: EMERALD_FLOW.primary,
   },
   logoWrap: {
     width: 112,
@@ -163,14 +172,14 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   brand: {
-    color: "#F5F8F6",
+    color: EMERALD_FLOW.textPrimary,
     fontSize: 32,
     fontWeight: "700",
     letterSpacing: 9,
     marginTop: 6,
   },
   tagline: {
-    color: "#00D68F",
+    color: EMERALD_FLOW.primary,
     fontSize: 11,
     fontWeight: "600",
     letterSpacing: 4,
