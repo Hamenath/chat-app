@@ -32,6 +32,7 @@ import { ChatItem, MessageItem, ReplyPreview } from "../data/chats";
 import { useAppState } from "../context/AppStateContext";
 import { GlassSurface } from "./GlassSurface";
 import { ChatInfoSheet } from "./ChatInfoSheet";
+import { SwipeableMessageRow } from "./SwipeableMessageRow";
 import {
   APPLE_EMOJI_CATEGORIES,
   AppleEmojiIcon,
@@ -114,6 +115,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
   const [simTyping, setSimTyping] = useState(false);
   const [lightboxUri, setLightboxUri] = useState<string | null>(null);
   const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
+  const [activeSwipeMsgId, setActiveSwipeMsgId] = useState<string | null>(null);
   const [forwardMsg, setForwardMsg] = useState<MessageItem | null>(null);
   const [toastText, setToastText] = useState<string | null>(null);
   const [voiceElapsed, setVoiceElapsed] = useState(0);
@@ -687,19 +689,19 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
             );
 
             return (
-              <ReanimatedSwipeable
-                renderLeftActions={() => (
-                  <View style={styles.swipeReplyIcon}>
-                    <MaterialIcons name="reply" size={20} color="#00D68F" />
-                  </View>
-                )}
-                onSwipeableOpen={() => {
+              <SwipeableMessageRow
+                messageId={item.id}
+                isMe={isMe}
+                isActive={activeSwipeMsgId === item.id}
+                onActivate={setActiveSwipeMsgId}
+                onReply={() =>
                   setReplyTo({
                     messageId: item.id,
                     senderName: isMe ? "You" : chat.name,
                     text: item.text,
-                  });
-                }}
+                  })
+                }
+                onShare={() => setForwardMsg(item)}
               >
                 <Animated.View
                   entering={FadeInUp.duration(200)}
@@ -708,7 +710,12 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                     isMe ? styles.bubbleRowRight : styles.bubbleRowLeft,
                   ]}
                 >
-                  <Pressable onLongPress={() => setActionMsg(item)}>
+                  <Pressable
+                    onPress={() => {
+                      if (activeSwipeMsgId) setActiveSwipeMsgId(null);
+                    }}
+                    onLongPress={() => setActionMsg(item)}
+                  >
                     {isMe ? (
                       <LinearGradient
                         colors={[
@@ -736,7 +743,7 @@ export function ChatThreadSheet({ chat, onClose }: ChatThreadSheetProps) {
                     )}
                   </Pressable>
                 </Animated.View>
-              </ReanimatedSwipeable>
+              </SwipeableMessageRow>
             );
           }}
         />
